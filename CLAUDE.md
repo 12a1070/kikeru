@@ -56,8 +56,7 @@ KIKERUは「会議後の理解を深める」ツール。
 | フロントエンド + API | Next.js 14 + TypeScript（Vercel） |
 | API実装 | Next.js Route Handlers |
 | DB / 認証 | Supabase（PostgreSQL + Auth） |
-| AI TIER 1 | Claude Haiku 4.5 API（メイン処理） |
-| AI TIER 2 | Claude Haiku 4.5 API（詳細化時のみ） |
+| AI処理 | Gemini Flash API（無料枠内で完結） |
 
 ### 開発の優先順位
 

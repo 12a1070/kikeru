@@ -6,28 +6,40 @@
 graph TD
     User["ユーザー（PC / スマートフォン）"]
 
-    subgraph FE["Next.js 14 App Router + TypeScript  Vercel（無料枠）"]
-        T1["TIER 1: Claude Haiku 4.5 API（メイン）"]
-        T2["TIER 2: Claude Haiku 4.5 API（詳細化時）"]
+    subgraph FE["Next.js 14 App Router  Vercel（無料枠）"]
+        A["フロントエンド\n+ Route Handlers（API）\n+ Gemini Flash API 連携"]
     end
 
     DB["Supabase\nPostgreSQL（DB）+ Auth（認証）\n無料枠（500MB）"]
-    Claude["Anthropic\nClaude Haiku 4.5 API"]
 
     User -->|HTTPS| FE
     FE --> DB
-    FE --> Claude
 ```
 
 ## 技術選定の理由
 
-| 技術                    | 選定理由                                                   |
-| ----------------------- | ---------------------------------------------------------- |
-| Next.js 14              | App Routerでシンプルなルーティング、TypeScript統一         |
-| Next.js Route Handlers  | AI処理をサーバーサイドで実行、インフラ1箇所で管理         |
-| Claude Haiku 4.5 API    | AI処理（月$0.50程度）、プロンプトキャッシング対応          |
-| Supabase                | PostgreSQL + 認証が無料枠で揃う                            |
-| Vercel                  | 無料枠で本番運用可能                                       |
+| 技術             | 選定理由                                                   |
+| ---------------- | ---------------------------------------------------------- |
+| Next.js 14       | フロント+API統合、インフラ1箇所でシンプル                  |
+| Gemini Flash API | AI処理（月150万トークン無料、Phase 1は完全無料）           |
+| Supabase         | PostgreSQL + 認証が無料枠で揃う                            |
+| Vercel           | 無料枠で本番運用可能                                       |
+
+### コスト試算（Phase 1）
+
+| 項目 | サービス | 料金 |
+| ---- | -------- | ---- |
+| フロント+API | Vercel | $0/月 |
+| データベース | Supabase | $0/月 |
+| AI処理 | Gemini Flash（無料枠） | $0/月 |
+| **合計** | | **$0/月** |
+
+**利用量試算:**
+- 月8回の会議（週2回×4週）
+- 1会議あたり: 入力10,000トークン + 出力2,000トークン
+- 月間合計: 約96,000トークン
+- Gemini無料枠: 150万トークン/月
+- **使用率: 約6%（無料枠内で完結）**
 
 ## ディレクトリ構成
 
@@ -59,7 +71,7 @@ kikeru/
 │           └── NextActions.tsx
 ├── lib/
 │   ├── supabase.ts
-│   └── claude.ts                      # Claude Haiku API クライアント
+│   └── gemini.ts                      # Gemini API クライアント
 ├── docs/
 │   ├── architecture.md                # 本ファイル
 │   ├── database.md

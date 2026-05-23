@@ -6,7 +6,7 @@
 sequenceDiagram
     participant FE as フロントエンド
     participant RH as Route Handlers (Next.js)
-    participant AI as Claude Haiku API
+    participant AI as Gemini Flash API
 
     FE->>RH: POST /api/v1/meetings
     RH->>RH: DB保存(pending)
@@ -31,7 +31,7 @@ sequenceDiagram
 
 ## プロンプト設計
 
-**システムプロンプト（Claude Haiku APIに毎回送る固定部分）:**
+**システムプロンプト（Gemini Flash APIに送る固定部分）:**
 ```
 あなたは会議の理解を支援するAIアシスタントです。
 トランスクリプトとメモを分析し、以下をJSON形式のみで出力してください。
@@ -56,7 +56,7 @@ sequenceDiagram
 
 | TIER | 使用AI | 発火条件 | コスト |
 | ---- | ------ | -------- | ------ |
-| TIER 1 | Claude Haiku 4.5 API | 会議処理時、常に実行 | ~$0.50/月 |
-| TIER 2 | Claude Haiku 4.5 API | ユーザーが「もっと詳しく」を押した時のみ | 追加コストわずか |
+| TIER 1 | Gemini Flash API | 会議処理時、常に実行 | $0/月（無料枠内） |
+| TIER 2 | Gemini Flash API | ユーザーが「もっと詳しく」を押した時のみ | $0/月（無料枠内） |
 
 TIER 2は該当メモ + トランスクリプトの前後50行のみ送信してコストを最小化する。
