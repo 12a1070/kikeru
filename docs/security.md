@@ -35,20 +35,10 @@ AI処理開始後、3秒ごとに `GET /results` をポーリング。
 
 ## 環境変数
 
-### フロントエンド（`.env.local`）
+### `.env.local`
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
-NEXT_PUBLIC_API_URL=
-```
-
-### バックエンド（`.env`）
-
-```
-SUPABASE_URL=
-SUPABASE_SERVICE_ROLE_KEY=
 CLAUDE_API_KEY=
-OLLAMA_HOST=http://localhost:11434
-PORT=8080
 ```

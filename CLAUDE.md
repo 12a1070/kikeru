@@ -53,11 +53,11 @@ KIKERUは「会議後の理解を深める」ツール。
 
 | 層 | 技術 |
 | -- | ---- |
-| フロントエンド | Next.js 15 + TypeScript（Vercel） |
-| バックエンド | Go + Gin（Fly.io） |
+| フロントエンド + API | Next.js 14 + TypeScript（Vercel） |
+| API実装 | Next.js Route Handlers |
 | DB / 認証 | Supabase（PostgreSQL + Auth） |
-| AI TIER 1 | Ollama（ローカルLLM） |
-| AI TIER 2 | Claude Haiku API（ユーザー選択時のみ） |
+| AI TIER 1 | Claude Haiku 4.5 API（メイン処理） |
+| AI TIER 2 | Claude Haiku 4.5 API（詳細化時のみ） |
 
 ### 開発の優先順位
 

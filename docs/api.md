@@ -77,6 +77,18 @@
 }
 ```
 
+## API実装
+
+Next.js Route Handlers で実装（`app/api/v1/` 配下）
+
+**例: app/api/v1/meetings/route.ts**
+```typescript
+export async function POST(request: Request) {
+  const { title, transcript, memos } = await request.json();
+  // 処理
+}
+```
+
 ## エラーレスポンス共通形式
 
 ```json
