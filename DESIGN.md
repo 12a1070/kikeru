@@ -10,34 +10,23 @@
 ## 1. システムアーキテクチャ
 
 ### 全体構成
-┌─────────────────────────────────────────────────────────┐
-│ ユーザー（PC / スマートフォン）                         │
-└─────────────────────┬───────────────────────────────────┘
-│ HTTPS
-┌─────────────────────▼───────────────────────────────────┐
-│ フロントエンド                                          │
-│ Next.js 14 (App Router) + TypeScript                    │
-│ Vercel（無料枠）                                        │
-└─────────────────────┬───────────────────────────────────┘
-│ REST API (JSON)
-┌─────────────────────▼───────────────────────────────────┐
-│ バックエンド                                            │
-│ Go 1.22 + Gin                                           │
-│ Fly.io（無料枠）                                        │
-│                                                         │
-│  ┌──────────────┐   ┌───────────────────────────────┐  │
-│  │ TIER 1       │   │ TIER 2（ユーザー選択時のみ）  │  │
-│  │ Ollama       │   │ Claude Haiku 4.5 API          │  │
-│  │ ローカルLLM  │   │ + プロンプトキャッシング      │  │
-│  │ コスト: $0   │   │ コスト: ~$0.01/月             │  │
-│  └──────────────┘   └───────────────────────────────┘  │
-└─────────────────────┬───────────────────────────────────┘
-│
-┌─────────────────────▼───────────────────────────────────┐
-│ Supabase                                                │
-│ PostgreSQL（DB）+ Auth（認証）                          │
-│ 無料枠（500MB）                                         │
-└─────────────────────────────────────────────────────────┘
+
+```mermaid
+graph TD
+    User["ユーザー（PC / スマートフォン）"]
+    FE["フロントエンド\nNext.js 14 App Router + TypeScript\nVercel（無料枠）"]
+
+    subgraph BE["バックエンド  Go 1.22 + Gin  Fly.io（無料枠）"]
+        T1["TIER 1\nOllama ローカルLLM\nコスト: $0"]
+        T2["TIER 2（ユーザー選択時のみ）\nClaude Haiku 4.5 API\n+ プロンプトキャッシング\nコスト: ~$0.01/月"]
+    end
+
+    DB["Supabase\nPostgreSQL（DB）+ Auth（認証）\n無料枠（500MB）"]
+
+    User -->|HTTPS| FE
+    FE -->|"REST API (JSON)"| BE
+    BE --> DB
+```
 
 ### 技術選定の理由
 
@@ -54,10 +43,13 @@
 ## 2. データベース設計
 
 ### ER図
-users
-└──< meetings
-└──< memos
-└──  meeting_results
+
+```mermaid
+erDiagram
+    users ||--o{ meetings : "has"
+    meetings ||--o{ memos : "has"
+    meetings ||--o| meeting_results : "has"
+```
 
 ### テーブル定義
 
@@ -302,17 +294,24 @@ CREATE POLICY "会議に紐づく結果" ON meeting_results
 ## 4. 画面設計
 
 ### 画面遷移
-[ログイン画面]
-│ ログイン成功
-▼
-[会議一覧画面] ──[+ 新しい会議]──▶ [新規会議画面]
-│                                    │ 処理開始
-│ 会議を選択                         ▼
-└──────────────────────────────▶ [会議結果画面]
+
+```mermaid
+graph TD
+    Login[ログイン画面]
+    List[会議一覧画面]
+    New[新規会議画面]
+    Result[会議結果画面]
+
+    Login -->|ログイン成功| List
+    List -->|"+ 新しい会議"| New
+    New -->|処理開始| Result
+    List -->|会議を選択| Result
+```
 
 ### 各画面ワイヤーフレーム
 
 **ログイン画面**
+```
 ┌─────────────────────────────────────┐
 │                                     │
 │           KIKERU（キケル）           │
@@ -332,8 +331,10 @@ CREATE POLICY "会議に紐づく結果" ON meeting_results
 │  │         ログイン              │  │
 │  └───────────────────────────────┘  │
 └─────────────────────────────────────┘
+```
 
 **会議一覧画面**
+```
 ┌─────────────────────────────────────────────┐
 │ KIKERU                        [+ 新しい会議] │
 ├─────────────────────────────────────────────┤
@@ -346,8 +347,10 @@ CREATE POLICY "会議に紐づく結果" ON meeting_results
 │ │ 疑問: 1件  ネクストアクション: 3件      │ │
 │ └─────────────────────────────────────────┘ │
 └─────────────────────────────────────────────┘
+```
 
 **新規会議画面**
+```
 ┌─────────────────────────────────────────────┐
 │ ← 戻る  新しい会議                          │
 ├─────────────────────────────────────────────┤
@@ -375,8 +378,10 @@ CREATE POLICY "会議に紐づく結果" ON meeting_results
 │    │         AIで処理する →             │  │
 │    └─────────────────────────────────────┘  │
 └─────────────────────────────────────────────┘
+```
 
 **会議結果画面**
+```
 ┌─────────────────────────────────────────────┐
 │ ← 戻る  2026-05-22 メンタリング             │
 ├─────────────────────────────────────────────┤
@@ -406,50 +411,63 @@ CREATE POLICY "会議に紐づく結果" ON meeting_results
 │ 相手に確認すること                          │
 │ ☐  次回1on1の日程確認                      │
 └─────────────────────────────────────────────┘
+```
 
 ---
 
 ## 5. AI処理フロー詳細
 
 ### シーケンス図
-フロントエンド        バックエンド(Go)       Ollama
-│                    │                   │
-│─POST /meetings────▶│                   │
-│                    │ DB保存(pending)    │
-│◀─201 Created───────│                   │
-│                    │                   │
-│─POST /process─────▶│                   │
-│                    │ status→processing  │
-│◀─200(processing)───│                   │
-│                    │─プロンプト送信────▶│
-│                    │                   │ AI処理中
-│─GET /results──────▶│                   │
-│◀─status:processing─│                   │
-│  （3秒後再試行）    │                   │
-│                    │◀─JSON結果─────────│
-│                    │ DB保存(done)       │
-│─GET /results──────▶│                   │
-│◀─status:done+結果──│                   │
-│ 結果を表示          │                   │
+
+```mermaid
+sequenceDiagram
+    participant FE as フロントエンド
+    participant BE as バックエンド(Go)
+    participant AI as Ollama
+
+    FE->>BE: POST /meetings
+    BE->>BE: DB保存(pending)
+    BE-->>FE: 201 Created
+
+    FE->>BE: POST /process
+    BE->>BE: status→processing
+    BE-->>FE: 200 (processing)
+    BE->>AI: プロンプト送信
+
+    FE->>BE: GET /results
+    BE-->>FE: status: processing
+    Note over FE: 3秒後再試行
+
+    AI-->>BE: JSON結果
+    BE->>BE: DB保存(done)
+
+    FE->>BE: GET /results
+    BE-->>FE: status: done + 結果
+    Note over FE: 結果を表示
+```
 
 ### プロンプト設計
 
-システムプロンプト（Ollamaに毎回送る固定部分）:
+**システムプロンプト（Ollamaに毎回送る固定部分）:**
+```
 あなたは会議の理解を支援するAIアシスタントです。
 トランスクリプトとメモを分析し、以下をJSON形式のみで出力してください。
 説明文・コードブロック記号は不要です。
 出力スキーマ:
 {
-"question_answers": [{"memo": "", "type": "word|flow", "context": "", "explanation": ""}],
-"summary": {"decided": [], "pending": []},
-"next_actions": {"my_tasks": [{"id": "", "task": "", "deadline": "", "completed": false}], "confirm_tasks": [{"id": "", "task": "", "completed": false}]}
+  "question_answers": [{"memo": "", "type": "word|flow", "context": "", "explanation": ""}],
+  "summary": {"decided": [], "pending": []},
+  "next_actions": {"my_tasks": [{"id": "", "task": "", "deadline": "", "completed": false}], "confirm_tasks": [{"id": "", "task": "", "completed": false}]}
 }
+```
 
-ユーザープロンプト（毎回変わる部分）:
+**ユーザープロンプト（毎回変わる部分）:**
+```
 【トランスクリプト】
 {transcript}
 【メモ（わからなかったこと）】
 {memos}
+```
 
 ### TIER 2 Claude詳細化の条件
 
@@ -459,6 +477,8 @@ CREATE POLICY "会議に紐づく結果" ON meeting_results
 ---
 
 ## 6. ディレクトリ構成
+
+```
 kikeru/
 ├── frontend/
 │   ├── app/
@@ -506,6 +526,7 @@ kikeru/
 │
 ├── REQUIREMENTS.md
 └── .gitignore
+```
 
 ---
 
