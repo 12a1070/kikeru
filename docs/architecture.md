@@ -6,7 +6,7 @@
 graph TD
     User["ユーザー（PC / スマートフォン）"]
 
-    subgraph FE["Next.js 14 App Router  Vercel（無料枠）"]
+    subgraph FE["Next.js 15 App Router  Vercel（無料枠）"]
         A["フロントエンド\n+ Route Handlers（API）\n+ Gemini Flash API 連携"]
     end
 
@@ -20,7 +20,7 @@ graph TD
 
 | 技術             | 選定理由                                                   |
 | ---------------- | ---------------------------------------------------------- |
-| Next.js 14       | フロント+API統合、インフラ1箇所でシンプル                  |
+| Next.js 15       | フロント+API統合、インフラ1箇所でシンプル                  |
 | Gemini Flash API | AI処理（月150万トークン無料、Phase 1は完全無料）           |
 | Supabase         | PostgreSQL + 認証が無料枠で揃う                            |
 | Vercel           | 無料枠で本番運用可能                                       |

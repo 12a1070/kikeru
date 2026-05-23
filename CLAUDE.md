@@ -53,7 +53,7 @@ KIKERUは「会議後の理解を深める」ツール。
 
 | 層 | 技術 |
 | -- | ---- |
-| フロントエンド + API | Next.js 14 + TypeScript（Vercel） |
+| フロントエンド + API | Next.js 15 + TypeScript（Vercel） |
 | API実装 | Next.js Route Handlers |
 | DB / 認証 | Supabase（PostgreSQL + Auth） |
 | AI処理 | Gemini Flash API（無料枠内で完結） |
