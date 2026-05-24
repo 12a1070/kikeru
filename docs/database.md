@@ -49,7 +49,7 @@ erDiagram
 | question_answers | JSONB       | NULL     | 疑問解消リスト               |
 | summary          | JSONB       | NULL     | 議事録（決定事項・保留事項） |
 | next_actions     | JSONB       | NULL     | ネクストアクション           |
-| processed_by     | VARCHAR(20) | NOT NULL | `ollama` / `claude`          |
+| processed_by     | VARCHAR(20) | NOT NULL | `gemini`（TIER 1/2 共通）    |
 | created_at       | TIMESTAMP   | NOT NULL | 作成日時                     |
 
 ## JSONBスキーマ定義
@@ -125,7 +125,7 @@ CREATE TABLE meeting_results (
   question_answers JSONB,
   summary JSONB,
   next_actions JSONB,
-  processed_by VARCHAR(20) NOT NULL DEFAULT 'ollama',
+  processed_by VARCHAR(20) NOT NULL DEFAULT 'gemini',
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
