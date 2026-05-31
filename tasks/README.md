@@ -11,7 +11,7 @@
 | # | タスク | 時間 | ステータス |
 |---|--------|------|------------|
 | 1 | [Next.jsプロジェクトセットアップ](task-01-nextjs-setup.md) | 2h | `[✓]` |
-| 2 | [Supabase接続セットアップ](task-02-supabase-setup.md) | 2h | `[ ]` |
+| 2 | [Supabase接続セットアップ](task-02-supabase-setup.md) | 2h | `[✓]` |
 | 3 | [DBマイグレーション実行](task-03-db-migration.md) | 2h | `[ ]` |
 
 ## フェーズ2: 認証機能（計5時間）
