@@ -25,10 +25,10 @@
 
 | # | タスク | 時間 | ステータス |
 |---|--------|------|------------|
-| 6 | [会議作成API](task-06-meeting-create-api.md) | 3h | `[ ]` |
-| 7 | [会議一覧取得API](task-07-meeting-list-api.md) | 2h | `[ ]` |
-| 8 | [会議詳細取得API](task-08-meeting-detail-api.md) | 2h | `[ ]` |
-| 9 | [会議削除API](task-09-meeting-delete-api.md) | 3h | `[ ]` |
+| 6 | [会議作成API](task-06-meeting-create-api.md) | 3h | `[✓]` |
+| 7 | [会議一覧取得API](task-07-meeting-list-api.md) | 2h | `[✓]` |
+| 8 | [会議詳細取得API](task-08-meeting-detail-api.md) | 2h | `[✓]` |
+| 9 | [会議削除API](task-09-meeting-delete-api.md) | 3h | `[✓]` |
 
 ## フェーズ4: AI処理機能（計17時間）
 
