@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Plus } from "lucide-react";
+import { Plus, LogOut } from "lucide-react";
 
 type Meeting = {
   id: string;
@@ -33,10 +33,22 @@ export default function MeetingsPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b px-4 py-3 flex items-center justify-between">
         <h1 className="font-bold text-lg">KIKERU</h1>
-        <Button size="sm" onClick={() => router.push("/meetings/new")}>
-          <Plus className="size-4" />
-          新しい会議
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button size="sm" onClick={() => router.push("/meetings/new")}>
+            <Plus className="size-4" />
+            新しい会議
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={async () => {
+              await fetch("/api/v1/auth/logout", { method: "POST" });
+              router.push("/login");
+            }}
+          >
+            <LogOut className="size-4" />
+          </Button>
+        </div>
       </header>
 
       <main className="max-w-2xl mx-auto p-4 flex flex-col gap-3">
