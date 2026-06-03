@@ -1,4 +1,9 @@
-import { getFlashModel, SYSTEM_PROMPT } from "./gemini";
+import { getFlashModel, extractJson } from "./gemini";
+
+const ENHANCE_PROMPT = `あなたは会議の理解を支援するAIアシスタントです。
+トランスクリプトと「詳しく知りたいメモ」を読み、そのメモ1件についてより詳しい解説をJSONのみで返してください。
+説明文・コードブロック記号は不要です。
+出力スキーマ: {"explanation": "詳しい解説", "context": "会議中の該当箇所"}`;
 
 export async function enhanceMemo(
   transcript: string,
@@ -12,16 +17,11 @@ export async function enhanceMemo(
 
   const userPrompt = `【トランスクリプト（該当箇所周辺）】\n${excerpt}\n【詳しく知りたいメモ】\n${targetMemo}`;
 
-  const enhancePrompt = `${SYSTEM_PROMPT}
-上記のメモ1件について、より詳細な解説をJSONで返してください。
-出力スキーマ: {"explanation": "", "context": ""}`;
-
   const model = getFlashModel();
   const result = await model.generateContent([
-    { text: enhancePrompt },
+    { text: ENHANCE_PROMPT },
     { text: userPrompt },
   ]);
 
-  const text = result.response.text().trim();
-  return JSON.parse(text);
+  return JSON.parse(extractJson(result.response.text()));
 }

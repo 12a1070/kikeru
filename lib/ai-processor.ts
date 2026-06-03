@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { getFlashModel, SYSTEM_PROMPT } from "./gemini";
+import { getFlashModel, SYSTEM_PROMPT, extractJson } from "./gemini";
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseAdmin = createClient(
@@ -56,8 +56,7 @@ export async function processMeeting(meetingId: string): Promise<void> {
       { text: userPrompt },
     ]);
 
-    const text = result.response.text().trim();
-    const parsed: GeminiResult = JSON.parse(text);
+    const parsed: GeminiResult = JSON.parse(extractJson(result.response.text()));
     parsed.next_actions = assignTaskIds(parsed.next_actions);
 
     await supabaseAdmin.from("meeting_results").insert({
@@ -72,7 +71,8 @@ export async function processMeeting(meetingId: string): Promise<void> {
       .from("meetings")
       .update({ status: "done", updated_at: new Date().toISOString() })
       .eq("id", meetingId);
-  } catch {
+  } catch (err) {
+    console.error("[ai-processor] error:", err);
     await supabaseAdmin
       .from("meetings")
       .update({ status: "error", updated_at: new Date().toISOString() })

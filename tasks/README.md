@@ -34,11 +34,11 @@
 
 | # | タスク | 時間 | ステータス |
 |---|--------|------|------------|
-| 10 | [Gemini Flash APIクライアント実装](task-10-gemini-client.md) | 3h | `[ ]` |
-| 11 | [AI処理開始API](task-11-ai-process-start-api.md) | 3h | `[ ]` |
-| 12 | [AI処理ロジック実装](task-12-ai-processor.md) | 4h | `[ ]` |
-| 13 | [AI処理結果取得API](task-13-ai-results-api.md) | 4h | `[ ]` |
-| 14 | [ネクストアクション更新API](task-14-next-actions-api.md) | 3h | `[ ]` |
+| 10 | [Gemini Flash APIクライアント実装](task-10-gemini-client.md) | 3h | `[✓]` |
+| 11 | [AI処理開始API](task-11-ai-process-start-api.md) | 3h | `[✓]` |
+| 12 | [AI処理ロジック実装](task-12-ai-processor.md) | 4h | `[✓]` |
+| 13 | [AI処理結果取得API](task-13-ai-results-api.md) | 4h | `[✓]` |
+| 14 | [ネクストアクション更新API](task-14-next-actions-api.md) | 3h | `[✓]` |
 
 ## フェーズ5: 画面実装（計12時間）
 
