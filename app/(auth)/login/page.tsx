@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { createClient } from "@/lib/supabase";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -43,20 +42,6 @@ export default function LoginPage() {
     }
   }
 
-  async function handleGoogleLogin() {
-    setError("");
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/api/v1/auth/callback`,
-      },
-    });
-    if (error) {
-      setError(error.message);
-    }
-  }
-
   return (
     <Card className="w-full max-w-sm">
       <CardHeader className="text-center">
@@ -64,16 +49,6 @@ export default function LoginPage() {
         <CardDescription>会議後の理解を深めるツール</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <Button variant="outline" onClick={handleGoogleLogin} className="w-full">
-          Googleでログイン
-        </Button>
-
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <div className="flex-1 border-t" />
-          または
-          <div className="flex-1 border-t" />
-        </div>
-
         <form onSubmit={handleEmailLogin} className="flex flex-col gap-3">
           <Input
             type="email"
