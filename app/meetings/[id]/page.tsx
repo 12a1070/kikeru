@@ -56,6 +56,7 @@ export default function MeetingResultPage() {
   const id = params.id as string;
 
   const [result, setResult] = useState<MeetingResult | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const [meetingInfo, setMeetingInfo] = useState<MeetingInfo | null>(null);
   const [enhanced, setEnhanced] = useState<Record<string, EnhancedResult>>({});
   const [enhancing, setEnhancing] = useState<Record<string, boolean>>({});
@@ -63,6 +64,7 @@ export default function MeetingResultPage() {
 
   const fetchResult = useCallback(async () => {
     const res = await fetch(`/api/v1/meetings/${id}/results`);
+    if (res.status === 404) { setNotFound(true); return null; }
     if (!res.ok) return null;
     const data: MeetingResult = await res.json();
     setResult(data);
@@ -138,7 +140,7 @@ export default function MeetingResultPage() {
   }
 
   const isProcessing =
-    !result || result.status === "pending" || result.status === "processing";
+    !notFound && (!result || result.status === "pending" || result.status === "processing");
 
   return (
     <div className="min-h-screen bg-background">
@@ -159,6 +161,15 @@ export default function MeetingResultPage() {
       </header>
 
       <main className="max-w-2xl mx-auto p-4 flex flex-col gap-6">
+        {notFound && (
+          <div className="flex flex-col items-center gap-4 py-12">
+            <p className="text-muted-foreground text-sm">会議が見つかりません</p>
+            <Button variant="outline" onClick={() => router.push("/meetings")}>
+              会議一覧へ戻る
+            </Button>
+          </div>
+        )}
+
         {isProcessing && (
           <div className="flex flex-col gap-4">
             <div className="text-center py-8 flex flex-col items-center gap-2">
