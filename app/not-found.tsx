@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
@@ -8,9 +8,9 @@ export default function NotFound() {
       <p className="text-sm text-muted-foreground text-center">
         お探しのページは存在しないか、削除された可能性があります。
       </p>
-      <Button asChild>
-        <Link href="/meetings">会議一覧へ戻る</Link>
-      </Button>
+      <Link href="/meetings" className={buttonVariants()}>
+        会議一覧へ戻る
+      </Link>
     </div>
   );
 }
