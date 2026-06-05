@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
-import { getFlashModel, SYSTEM_PROMPT, extractJson } from "./gemini";
+import { getFlashModel, SYSTEM_PROMPT, extractJson, generateWithRetry } from "./gemini";
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseAdmin = createClient(
@@ -51,10 +51,9 @@ export async function processMeeting(meetingId: string): Promise<void> {
     const userPrompt = `【トランスクリプト】\n${meeting.transcript}\n【メモ（わからなかったこと）】\n${memos.join("\n")}`;
 
     const model = getFlashModel();
-    const result = await model.generateContent([
-      { text: SYSTEM_PROMPT },
-      { text: userPrompt },
-    ]);
+    const result = await generateWithRetry(() =>
+      model.generateContent([{ text: SYSTEM_PROMPT }, { text: userPrompt }])
+    );
 
     const parsed: GeminiResult = JSON.parse(extractJson(result.response.text()));
     parsed.next_actions = assignTaskIds(parsed.next_actions);
