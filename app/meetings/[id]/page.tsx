@@ -1,0 +1,335 @@
+"use client";
+
+import { useState, useEffect, useCallback } from "react";
+import { useRouter, useParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronLeft } from "lucide-react";
+import { DeleteMeetingDialog } from "@/components/features/meeting/DeleteMeetingDialog";
+
+type QuestionAnswer = {
+  memo: string;
+  type: "word" | "flow";
+  context: string;
+  explanation: string;
+};
+
+type Task = {
+  id: string;
+  task: string;
+  deadline?: string;
+  completed: boolean;
+};
+
+type NextActions = {
+  my_tasks: Task[];
+  confirm_tasks: Task[];
+};
+
+type Summary = {
+  decided: string[];
+  pending: string[];
+};
+
+type MeetingResult = {
+  meeting_id: string;
+  status: "pending" | "processing" | "done" | "error";
+  question_answers: QuestionAnswer[];
+  summary: Summary | null;
+  next_actions: NextActions | null;
+};
+
+type MeetingInfo = {
+  id: string;
+  title: string;
+};
+
+type EnhancedResult = {
+  explanation: string;
+  context?: string;
+};
+
+export default function MeetingResultPage() {
+  const router = useRouter();
+  const params = useParams();
+  const id = params.id as string;
+
+  const [result, setResult] = useState<MeetingResult | null>(null);
+  const [meetingInfo, setMeetingInfo] = useState<MeetingInfo | null>(null);
+  const [enhanced, setEnhanced] = useState<Record<string, EnhancedResult>>({});
+  const [enhancing, setEnhancing] = useState<Record<string, boolean>>({});
+
+  const fetchResult = useCallback(async () => {
+    const res = await fetch(`/api/v1/meetings/${id}/results`);
+    if (!res.ok) return null;
+    const data: MeetingResult = await res.json();
+    setResult(data);
+    return data;
+  }, [id]);
+
+  useEffect(() => {
+    fetch(`/api/v1/meetings/${id}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.id) setMeetingInfo({ id: data.id, title: data.title });
+      });
+  }, [id]);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+
+    async function poll() {
+      const data = await fetchResult();
+      if (data?.status === "pending" || data?.status === "processing") {
+        timer = setTimeout(poll, 3000);
+      }
+    }
+
+    poll();
+    return () => clearTimeout(timer);
+  }, [fetchResult]);
+
+  async function handleEnhance(memo: string) {
+    setEnhancing((prev) => ({ ...prev, [memo]: true }));
+    try {
+      const res = await fetch(`/api/v1/meetings/${id}/enhance`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ memo }),
+      });
+      if (res.ok) {
+        const data: EnhancedResult = await res.json();
+        setEnhanced((prev) => ({ ...prev, [memo]: data }));
+      }
+    } finally {
+      setEnhancing((prev) => ({ ...prev, [memo]: false }));
+    }
+  }
+
+  async function handleToggleTask(taskId: string, completed: boolean) {
+    await fetch(`/api/v1/meetings/${id}/next-actions/${taskId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ completed }),
+    });
+
+    setResult((prev) => {
+      if (!prev?.next_actions) return prev;
+      return {
+        ...prev,
+        next_actions: {
+          my_tasks: prev.next_actions.my_tasks.map((t) =>
+            t.id === taskId ? { ...t, completed } : t
+          ),
+          confirm_tasks: prev.next_actions.confirm_tasks.map((t) =>
+            t.id === taskId ? { ...t, completed } : t
+          ),
+        },
+      };
+    });
+  }
+
+  const isProcessing =
+    !result || result.status === "pending" || result.status === "processing";
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-3 min-w-0">
+          <Button variant="ghost" size="sm" onClick={() => router.push("/meetings")}>
+            <ChevronLeft className="size-4" />
+            戻る
+          </Button>
+          <h1 className="font-bold truncate">{meetingInfo?.title ?? "会議結果"}</h1>
+        </div>
+        {meetingInfo && (
+          <DeleteMeetingDialog
+            meetingId={meetingInfo.id}
+            meetingTitle={meetingInfo.title}
+          />
+        )}
+      </header>
+
+      <main className="max-w-2xl mx-auto p-4 flex flex-col gap-6">
+        {isProcessing && (
+          <div className="text-center py-16 flex flex-col items-center gap-2">
+            <div className="text-muted-foreground">AIが処理中です...</div>
+            <div className="text-xs text-muted-foreground">しばらくお待ちください</div>
+          </div>
+        )}
+
+        {result?.status === "error" && (
+          <div className="text-destructive text-center py-8">
+            処理に失敗しました。もう一度お試しください。
+          </div>
+        )}
+
+        {result?.status === "done" && (
+          <>
+            {result.question_answers.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">疑問の解消</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col divide-y">
+                  {result.question_answers.map((qa, idx) => {
+                    const enh = enhanced[qa.memo];
+                    return (
+                      <div
+                        key={idx}
+                        className="py-4 first:pt-0 last:pb-0 flex flex-col gap-2"
+                      >
+                        <div className="font-medium text-sm">[?] {qa.memo}</div>
+                        <p className="text-sm text-muted-foreground">
+                          {enh?.explanation ?? qa.explanation}
+                        </p>
+                        {(enh?.context ?? qa.context) && (
+                          <blockquote className="border-l-2 pl-3 text-xs text-muted-foreground italic">
+                            {enh?.context ?? qa.context}
+                          </blockquote>
+                        )}
+                        <div className="flex justify-end">
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => handleEnhance(qa.memo)}
+                            disabled={!!enhancing[qa.memo] || !!enh}
+                          >
+                            {enhancing[qa.memo]
+                              ? "処理中..."
+                              : enh
+                              ? "詳細表示済み"
+                              : "もっと詳しく"}
+                          </Button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            )}
+
+            {result.summary && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">議事録</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  {result.summary.decided.length > 0 && (
+                    <div>
+                      <div className="text-xs font-medium text-muted-foreground mb-1.5">
+                        決定事項
+                      </div>
+                      <ul className="flex flex-col gap-1">
+                        {result.summary.decided.map((item, i) => (
+                          <li key={i} className="text-sm flex gap-2 items-start">
+                            <span className="shrink-0 text-xs bg-green-100 text-green-700 rounded px-1.5 py-0.5 dark:bg-green-900/30 dark:text-green-400">
+                              決定
+                            </span>
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {result.summary.pending.length > 0 && (
+                    <div>
+                      <div className="text-xs font-medium text-muted-foreground mb-1.5">
+                        保留事項
+                      </div>
+                      <ul className="flex flex-col gap-1">
+                        {result.summary.pending.map((item, i) => (
+                          <li key={i} className="text-sm flex gap-2 items-start">
+                            <span className="shrink-0 text-xs bg-yellow-100 text-yellow-700 rounded px-1.5 py-0.5 dark:bg-yellow-900/30 dark:text-yellow-400">
+                              保留
+                            </span>
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+
+            {result.next_actions && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">ネクストアクション</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  {result.next_actions.my_tasks.length > 0 && (
+                    <div>
+                      <div className="text-xs font-medium text-muted-foreground mb-2">
+                        自分がやること
+                      </div>
+                      <ul className="flex flex-col gap-2">
+                        {result.next_actions.my_tasks.map((task) => (
+                          <li key={task.id} className="flex items-start gap-2">
+                            <input
+                              type="checkbox"
+                              checked={task.completed}
+                              onChange={(e) =>
+                                handleToggleTask(task.id, e.target.checked)
+                              }
+                              className="mt-0.5 size-4 shrink-0 cursor-pointer"
+                            />
+                            <span
+                              className={`text-sm ${
+                                task.completed
+                                  ? "line-through text-muted-foreground"
+                                  : ""
+                              }`}
+                            >
+                              {task.task}
+                              {task.deadline && (
+                                <span className="ml-2 text-xs text-muted-foreground">
+                                  （〜{task.deadline}）
+                                </span>
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {result.next_actions.confirm_tasks.length > 0 && (
+                    <div>
+                      <div className="text-xs font-medium text-muted-foreground mb-2">
+                        相手に確認すること
+                      </div>
+                      <ul className="flex flex-col gap-2">
+                        {result.next_actions.confirm_tasks.map((task) => (
+                          <li key={task.id} className="flex items-start gap-2">
+                            <input
+                              type="checkbox"
+                              checked={task.completed}
+                              onChange={(e) =>
+                                handleToggleTask(task.id, e.target.checked)
+                              }
+                              className="mt-0.5 size-4 shrink-0 cursor-pointer"
+                            />
+                            <span
+                              className={`text-sm ${
+                                task.completed
+                                  ? "line-through text-muted-foreground"
+                                  : ""
+                              }`}
+                            >
+                              {task.task}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
