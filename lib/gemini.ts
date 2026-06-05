@@ -1,4 +1,4 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenerativeAI, type GenerateContentResult } from "@google/generative-ai";
 
 const apiKey = process.env.GEMINI_API_KEY;
 
@@ -27,6 +27,36 @@ export function extractJson(text: string): string {
     else if (ch === "}") { depth--; if (depth === 0) return text.slice(start, i + 1); }
   }
   throw new Error("Unbalanced JSON braces in response");
+}
+
+export async function generateWithTimeout(
+  fn: () => Promise<GenerateContentResult>,
+  timeoutMs = 60_000
+): Promise<GenerateContentResult> {
+  const timeout = new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error("Gemini API timeout")), timeoutMs)
+  );
+  return Promise.race([fn(), timeout]);
+}
+
+export async function generateWithRetry(
+  fn: () => Promise<GenerateContentResult>,
+  maxRetries = 2
+): Promise<GenerateContentResult> {
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await generateWithTimeout(fn);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const isRetryable = msg.includes("429") || msg.includes("503") || msg.includes("timeout");
+      if (isRetryable && attempt < maxRetries) {
+        await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error("unreachable");
 }
 
 export const SYSTEM_PROMPT = `あなたは会議の理解を支援するAIアシスタントです。

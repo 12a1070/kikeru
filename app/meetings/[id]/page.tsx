@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronLeft } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ChevronLeft, RefreshCw } from "lucide-react";
 import { DeleteMeetingDialog } from "@/components/features/meeting/DeleteMeetingDialog";
 
 type QuestionAnswer = {
@@ -58,6 +59,7 @@ export default function MeetingResultPage() {
   const [meetingInfo, setMeetingInfo] = useState<MeetingInfo | null>(null);
   const [enhanced, setEnhanced] = useState<Record<string, EnhancedResult>>({});
   const [enhancing, setEnhancing] = useState<Record<string, boolean>>({});
+  const [retryKey, setRetryKey] = useState(0);
 
   const fetchResult = useCallback(async () => {
     const res = await fetch(`/api/v1/meetings/${id}/results`);
@@ -87,7 +89,13 @@ export default function MeetingResultPage() {
 
     poll();
     return () => clearTimeout(timer);
-  }, [fetchResult]);
+  }, [fetchResult, retryKey]);
+
+  async function handleRetry() {
+    setResult(null);
+    await fetch(`/api/v1/meetings/${id}/process`, { method: "POST" });
+    setRetryKey((k) => k + 1);
+  }
 
   async function handleEnhance(memo: string) {
     setEnhancing((prev) => ({ ...prev, [memo]: true }));
@@ -152,15 +160,33 @@ export default function MeetingResultPage() {
 
       <main className="max-w-2xl mx-auto p-4 flex flex-col gap-6">
         {isProcessing && (
-          <div className="text-center py-16 flex flex-col items-center gap-2">
-            <div className="text-muted-foreground">AIが処理中です...</div>
-            <div className="text-xs text-muted-foreground">しばらくお待ちください</div>
+          <div className="flex flex-col gap-4">
+            <div className="text-center py-8 flex flex-col items-center gap-2">
+              <div className="text-muted-foreground">AIが処理中です...</div>
+              <div className="text-xs text-muted-foreground">しばらくお待ちください</div>
+            </div>
+            <div className="rounded-lg border p-4 flex flex-col gap-3">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-4/5" />
+            </div>
+            <div className="rounded-lg border p-4 flex flex-col gap-3">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-3/4" />
+            </div>
           </div>
         )}
 
         {result?.status === "error" && (
-          <div className="text-destructive text-center py-8">
-            処理に失敗しました。もう一度お試しください。
+          <div className="flex flex-col items-center gap-4 py-12">
+            <p className="text-destructive text-sm text-center">
+              AI処理に失敗しました。もう一度お試しください。
+            </p>
+            <Button variant="outline" onClick={handleRetry}>
+              <RefreshCw className="size-4 mr-1" />
+              再試行
+            </Button>
           </div>
         )}
 

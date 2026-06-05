@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Plus, LogOut } from "lucide-react";
 
 type Meeting = {
@@ -19,12 +20,20 @@ export default function MeetingsPage() {
   const router = useRouter();
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
 
   useEffect(() => {
     fetch("/api/v1/meetings")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("fetch failed");
+        return res.json();
+      })
       .then((data) => {
         setMeetings(data.meetings ?? []);
+        setLoading(false);
+      })
+      .catch(() => {
+        setFetchError(true);
         setLoading(false);
       });
   }, []);
@@ -53,9 +62,22 @@ export default function MeetingsPage() {
 
       <main className="max-w-2xl mx-auto p-4 flex flex-col gap-3">
         {loading && (
-          <p className="text-muted-foreground text-sm text-center py-8">読み込み中...</p>
+          <>
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="rounded-lg border p-4 flex flex-col gap-2">
+                <Skeleton className="h-3 w-24" />
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+            ))}
+          </>
         )}
-        {!loading && meetings.length === 0 && (
+        {!loading && fetchError && (
+          <p className="text-destructive text-sm text-center py-8">
+            会議一覧の取得に失敗しました。ページを再読み込みしてください。
+          </p>
+        )}
+        {!loading && !fetchError && meetings.length === 0 && (
           <div className="text-center py-16 flex flex-col items-center gap-4">
             <p className="text-muted-foreground">まだ会議がありません</p>
             <Button onClick={() => router.push("/meetings/new")}>
