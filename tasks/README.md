@@ -44,17 +44,17 @@
 
 | # | タスク | 時間 | ステータス |
 |---|--------|------|------------|
-| 15 | [会議一覧画面](task-15-meeting-list-page.md) | 4h | `[ ]` |
-| 16 | [新規会議作成画面](task-16-meeting-new-page.md) | 4h | `[ ]` |
-| 17 | [会議結果表示画面](task-17-meeting-result-page.md) | 4h | `[ ]` |
+| 15 | [会議一覧画面](task-15-meeting-list-page.md) | 4h | `[✓]` |
+| 16 | [新規会議作成画面](task-16-meeting-new-page.md) | 4h | `[✓]` |
+| 17 | [会議結果表示画面](task-17-meeting-result-page.md) | 4h | `[✓]` |
 
 ## フェーズ6: テスト・デプロイ（計5時間）
 
 | # | タスク | 時間 | ステータス |
 |---|--------|------|------------|
-| 18 | [エラーハンドリング整備](task-18-error-handling.md) | 2h | `[ ]` |
-| 19 | [レスポンシブ対応・UIブラッシュアップ](task-19-responsive.md) | 2h | `[ ]` |
-| 20 | [Vercel本番デプロイ](task-20-vercel-deploy.md) | 1h | `[ ]` |
+| 18 | [エラーハンドリング整備](task-18-error-handling.md) | 2h | `[✓]` |
+| 19 | [レスポンシブ対応・UIブラッシュアップ](task-19-responsive.md) | 2h | `[✓]` |
+| 20 | [Vercel本番デプロイ](task-20-vercel-deploy.md) | 1h | `[✓]` |
 
 ---
 
