@@ -22,7 +22,7 @@ export async function GET(
 
   const { data: meeting } = await supabase
     .from("meetings")
-    .select("id, status")
+    .select("id, status, memos(content)")
     .eq("id", id)
     .single();
 
@@ -43,10 +43,15 @@ export async function GET(
     .eq("meeting_id", id)
     .single();
 
+  const memos = ((meeting as { memos?: { content: string }[] }).memos ?? []).map(
+    (m) => m.content
+  );
+
   return NextResponse.json({
     meeting_id: id,
     status: meeting.status,
     processed_by: result?.processed_by ?? "gemini",
+    memos,
     question_answers: result?.question_answers ?? [],
     summary: result?.summary ?? null,
     next_actions: result?.next_actions ?? null,

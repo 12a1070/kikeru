@@ -3,6 +3,11 @@ import { getFlashModel, extractJson } from "./gemini";
 const ENHANCE_PROMPT = `あなたは会議の理解を支援するAIアシスタントです。
 トランスクリプトと「詳しく知りたいメモ」を読み、そのメモ1件についてより詳しい解説をJSONのみで返してください。
 説明文・コードブロック記号は不要です。
+
+【出力ルール】
+- explanationは箇条書き5行以内。長い文章は禁止。
+- contextは該当箇所を1〜2文で引用するだけ。長くしない。
+
 出力スキーマ: {"explanation": "詳しい解説", "context": "会議中の該当箇所"}`;
 
 export async function enhanceMemo(

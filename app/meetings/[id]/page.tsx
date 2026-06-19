@@ -35,6 +35,7 @@ type Summary = {
 type MeetingResult = {
   meeting_id: string;
   status: "pending" | "processing" | "done" | "error";
+  memos: string[];
   question_answers: QuestionAnswer[];
   summary: Summary | null;
   next_actions: NextActions | null;
@@ -203,6 +204,26 @@ export default function MeetingResultPage() {
 
         {result?.status === "done" && (
           <>
+            {result.memos.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">会議中のメモ</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="flex flex-col gap-2">
+                    {result.memos.map((memo, idx) => (
+                      <li key={idx} className="text-sm flex gap-2 items-start">
+                        <span className="shrink-0 text-xs bg-blue-100 text-blue-700 rounded px-1.5 py-0.5 dark:bg-blue-900/30 dark:text-blue-400">
+                          メモ
+                        </span>
+                        {memo}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
             {result.question_answers.length > 0 && (
               <Card>
                 <CardHeader>
