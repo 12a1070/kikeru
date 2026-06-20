@@ -62,6 +62,11 @@ export async function generateWithRetry(
 export const SYSTEM_PROMPT = `あなたは会議の理解を支援するAIアシスタントです。
 トランスクリプトとメモを分析し、以下をJSON形式のみで出力してください。
 説明文・コードブロック記号は不要です。
+
+【出力ルール】
+- question_answersのexplanationは「・」始まりの箇条書き3行以内を1つの文字列で返す。JSON配列は禁止。長い文章は禁止。
+- next_actionsのtaskは「なぜ・何を・いつ・どうやって」を含む具体的な1文にする。「継続的に〜する」「模索する」のような曖昧な表現は禁止。達成したかどうか自分で判断できるレベルまで具体化すること。
+
 出力スキーマ:
 {
   "question_answers": [{"memo": "", "type": "word|flow", "context": "", "explanation": ""}],

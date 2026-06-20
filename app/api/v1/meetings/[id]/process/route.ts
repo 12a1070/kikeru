@@ -42,6 +42,10 @@ export async function POST(
     );
   }
 
+  if (meeting.status === "done" || meeting.status === "error") {
+    await supabase.from("meeting_results").delete().eq("meeting_id", id);
+  }
+
   await supabase
     .from("meetings")
     .update({ status: "processing", updated_at: new Date().toISOString() })

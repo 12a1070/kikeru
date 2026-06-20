@@ -35,6 +35,7 @@ type Summary = {
 type MeetingResult = {
   meeting_id: string;
   status: "pending" | "processing" | "done" | "error";
+  memos: string[];
   question_answers: QuestionAnswer[];
   summary: Summary | null;
   next_actions: NextActions | null;
@@ -49,6 +50,23 @@ type EnhancedResult = {
   explanation: string;
   context?: string;
 };
+
+function ExplanationText({ text }: { text: string }) {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (lines.length <= 1) {
+    return <p className="text-sm text-muted-foreground">{text}</p>;
+  }
+  return (
+    <ul className="flex flex-col gap-1">
+      {lines.map((line, i) => (
+        <li key={i} className="text-sm text-muted-foreground flex gap-1.5 items-start">
+          <span className="shrink-0 mt-0.5">·</span>
+          <span>{line.replace(/^[・•\-]\s*/, "")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function MeetingResultPage() {
   const router = useRouter();
@@ -152,12 +170,20 @@ export default function MeetingResultPage() {
           </Button>
           <h1 className="font-bold truncate">{meetingInfo?.title ?? "会議結果"}</h1>
         </div>
-        {meetingInfo && (
-          <DeleteMeetingDialog
-            meetingId={meetingInfo.id}
-            meetingTitle={meetingInfo.title}
-          />
-        )}
+        <div className="flex items-center gap-2">
+          {result?.status === "done" && (
+            <Button variant="outline" size="sm" onClick={handleRetry}>
+              <RefreshCw className="size-4 mr-1" />
+              再処理
+            </Button>
+          )}
+          {meetingInfo && (
+            <DeleteMeetingDialog
+              meetingId={meetingInfo.id}
+              meetingTitle={meetingInfo.title}
+            />
+          )}
+        </div>
       </header>
 
       <main className="max-w-2xl mx-auto p-4 flex flex-col gap-6">
@@ -203,6 +229,26 @@ export default function MeetingResultPage() {
 
         {result?.status === "done" && (
           <>
+            {result.memos.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">会議中のメモ</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="flex flex-col gap-2">
+                    {result.memos.map((memo, idx) => (
+                      <li key={idx} className="text-sm flex gap-2 items-start">
+                        <span className="shrink-0 text-xs bg-blue-100 text-blue-700 rounded px-1.5 py-0.5 dark:bg-blue-900/30 dark:text-blue-400">
+                          メモ
+                        </span>
+                        {memo}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            )}
+
             {result.question_answers.length > 0 && (
               <Card>
                 <CardHeader>
@@ -217,9 +263,7 @@ export default function MeetingResultPage() {
                         className="py-4 first:pt-0 last:pb-0 flex flex-col gap-2"
                       >
                         <div className="font-medium text-sm">[?] {qa.memo}</div>
-                        <p className="text-sm text-muted-foreground">
-                          {enh?.explanation ?? qa.explanation}
-                        </p>
+                        <ExplanationText text={enh?.explanation ?? qa.explanation} />
                         {(enh?.context ?? qa.context) && (
                           <blockquote className="border-l-2 pl-3 text-xs text-muted-foreground italic">
                             {enh?.context ?? qa.context}
