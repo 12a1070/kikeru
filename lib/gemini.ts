@@ -66,9 +66,11 @@ export const SYSTEM_PROMPT = `あなたは会議の理解を支援するAIアシ
 【出力ルール】
 - question_answersのexplanationは「・」始まりの箇条書き3行以内を1つの文字列で返す。JSON配列は禁止。長い文章は禁止。
 - next_actionsのtaskは「なぜ・何を・いつ・どうやって」を含む具体的な1文にする。「継続的に〜する」「模索する」のような曖昧な表現は禁止。達成したかどうか自分で判断できるレベルまで具体化すること。
+- topic_flowは会議の話題を時系列で並べる。各トピックに「何の話→どうなったか」を簡潔に書く。トピックが切り替わったポイントを漏らさず記録する。
 
 出力スキーマ:
 {
+  "topic_flow": [{"topic": "話題の内容", "result": "結論・結果（未決なら「未決」）"}],
   "question_answers": [{"memo": "", "type": "word|flow", "context": "", "explanation": ""}],
   "summary": {"decided": [], "pending": []},
   "next_actions": {"my_tasks": [{"id": "", "task": "", "deadline": "", "completed": false}], "confirm_tasks": [{"id": "", "task": "", "completed": false}]}
