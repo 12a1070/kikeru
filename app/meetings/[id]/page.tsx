@@ -32,10 +32,16 @@ type Summary = {
   pending: string[];
 };
 
+type TopicFlow = {
+  topic: string;
+  result: string;
+};
+
 type MeetingResult = {
   meeting_id: string;
   status: "pending" | "processing" | "done" | "error";
   memos: string[];
+  topic_flow: TopicFlow[];
   question_answers: QuestionAnswer[];
   summary: Summary | null;
   next_actions: NextActions | null;
@@ -245,6 +251,29 @@ export default function MeetingResultPage() {
                       </li>
                     ))}
                   </ul>
+                </CardContent>
+              </Card>
+            )}
+
+            {result.topic_flow?.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">話題の流れ</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ol className="flex flex-col gap-2">
+                    {result.topic_flow.map((item, idx) => (
+                      <li key={idx} className="flex gap-3 items-start text-sm">
+                        <span className="shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-medium">
+                          {idx + 1}
+                        </span>
+                        <div className="flex flex-col gap-0.5">
+                          <span className="font-medium">{item.topic}</span>
+                          <span className="text-xs text-muted-foreground">→ {item.result}</span>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
                 </CardContent>
               </Card>
             )}

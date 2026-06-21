@@ -52,6 +52,7 @@ export async function GET(
     status: meeting.status,
     processed_by: result?.processed_by ?? "gemini",
     memos,
+    topic_flow: result?.topic_flow ?? [],
     question_answers: result?.question_answers ?? [],
     summary: result?.summary ?? null,
     next_actions: result?.next_actions ?? null,

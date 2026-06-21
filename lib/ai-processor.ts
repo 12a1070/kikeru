@@ -24,7 +24,13 @@ type NextActions = {
   confirm_tasks: { id: string; task: string; completed: boolean }[];
 };
 
+type TopicFlow = {
+  topic: string;
+  result: string;
+};
+
 type GeminiResult = {
+  topic_flow: TopicFlow[];
   question_answers: QuestionAnswer[];
   summary: Summary;
   next_actions: NextActions;
@@ -60,6 +66,7 @@ export async function processMeeting(meetingId: string): Promise<void> {
 
     await supabaseAdmin.from("meeting_results").insert({
       meeting_id: meetingId,
+      topic_flow: parsed.topic_flow ?? [],
       question_answers: parsed.question_answers,
       summary: parsed.summary,
       next_actions: parsed.next_actions,
