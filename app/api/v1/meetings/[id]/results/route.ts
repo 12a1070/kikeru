@@ -54,6 +54,7 @@ export async function GET(
     memos,
     topic_flow: result?.topic_flow ?? [],
     question_answers: result?.question_answers ?? [],
+    reflections: result?.reflections ?? [],
     summary: result?.summary ?? null,
     next_actions: result?.next_actions ?? null,
   });
