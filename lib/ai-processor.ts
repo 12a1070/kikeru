@@ -29,9 +29,17 @@ type TopicFlow = {
   result: string;
 };
 
+type Reflection = {
+  quote: string;
+  speaker: string;
+  question: string;
+  hint: string;
+};
+
 type GeminiResult = {
   topic_flow: TopicFlow[];
   question_answers: QuestionAnswer[];
+  reflections: Reflection[];
   summary: Summary;
   next_actions: NextActions;
 };
@@ -68,6 +76,7 @@ export async function processMeeting(meetingId: string): Promise<void> {
       meeting_id: meetingId,
       topic_flow: parsed.topic_flow ?? [],
       question_answers: parsed.question_answers,
+      reflections: parsed.reflections ?? [],
       summary: parsed.summary,
       next_actions: parsed.next_actions,
       processed_by: "gemini",
