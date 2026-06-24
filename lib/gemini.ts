@@ -70,14 +70,14 @@ export const SYSTEM_PROMPT = `あなたは会議の理解を支援するAIアシ
 - reflectionsはユーザー以外の参加者の発言の中から「暗黙の期待・前提・意図が含まれていそうな発言」を3〜5件抽出する。
   - quoteは発言を原文のまま引用（誤字も含めてそのまま）。
   - speakerは発言者名。
-  - questionは「この発言で相手は何を期待していたと思いますか？」のような問いかけにする。答えは絶対に書かない。考えさせる形にする。
-  - hintはユーザーが「もっと詳しく」を押した時に表示する。直接的な答えではなく、考えるための観点を1〜2個示す。「〜という可能性もあります」「〜の意図も考えられます」のような複数の解釈を提示する形にする。
+  - interpretationは「この発言は〇〇を意図しています。理由は〜だからです。」という形で答えを直接教える。ASD特性として暗黙のルールを知らないことを前提に、明確に説明する。
+  - self_checkは「あなたはこの発言をどう受け取りましたか？」のような、自分の受け取り方を振り返る短い問いにする。
 
 出力スキーマ:
 {
   "topic_flow": [{"topic": "話題の内容", "result": "結論・結果（未決なら「未決」）"}],
   "question_answers": [{"memo": "", "type": "word|flow", "context": "", "explanation": ""}],
-  "reflections": [{"quote": "発言の引用", "speaker": "発言者名", "question": "考えさせる問いかけ", "hint": "考える観点（直接の答えは書かない）"}],
+  "reflections": [{"quote": "発言の引用", "speaker": "発言者名", "interpretation": "発言の意図の説明（答えを直接教える）", "self_check": "自分の受け取り方を振り返る問い"}],
   "summary": {"decided": [], "pending": []},
   "next_actions": {"my_tasks": [{"id": "", "task": "", "deadline": "", "completed": false}], "confirm_tasks": [{"id": "", "task": "", "completed": false}]}
 }`;
