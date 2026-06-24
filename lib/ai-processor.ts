@@ -32,8 +32,8 @@ type TopicFlow = {
 type Reflection = {
   quote: string;
   speaker: string;
-  question: string;
-  hint: string;
+  interpretation: string;
+  self_check: string;
 };
 
 type GeminiResult = {

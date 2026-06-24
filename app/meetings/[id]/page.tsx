@@ -40,8 +40,8 @@ type TopicFlow = {
 type Reflection = {
   quote: string;
   speaker: string;
-  question: string;
-  hint: string;
+  interpretation: string;
+  self_check: string;
 };
 
 type MeetingResult = {
@@ -93,7 +93,7 @@ export default function MeetingResultPage() {
   const [enhanced, setEnhanced] = useState<Record<string, EnhancedResult>>({});
   const [enhancing, setEnhancing] = useState<Record<string, boolean>>({});
   const [retryKey, setRetryKey] = useState(0);
-  const [hintShown, setHintShown] = useState<Record<number, boolean>>({});
+  const [selfCheckShown, setSelfCheckShown] = useState<Record<number, boolean>>({});
 
   const fetchResult = useCallback(async () => {
     const res = await fetch(`/api/v1/meetings/${id}/results`);
@@ -301,10 +301,12 @@ export default function MeetingResultPage() {
                       <blockquote className="border-l-2 pl-3 text-sm italic text-muted-foreground">
                         {r.speaker}「{r.quote}」
                       </blockquote>
-                      <div className="text-sm font-medium">💭 {r.question}</div>
-                      {hintShown[idx] ? (
-                        <div className="text-xs text-muted-foreground bg-muted/50 rounded p-2">
-                          ヒント: {r.hint}
+                      <div className="text-sm text-muted-foreground bg-muted/50 rounded p-2">
+                        💭 {r.interpretation}
+                      </div>
+                      {selfCheckShown[idx] ? (
+                        <div className="text-sm font-medium bg-primary/5 rounded p-2">
+                          ✅ {r.self_check}
                         </div>
                       ) : (
                         <div className="flex justify-end">
@@ -312,10 +314,10 @@ export default function MeetingResultPage() {
                             variant="outline"
                             size="xs"
                             onClick={() =>
-                              setHintShown((prev) => ({ ...prev, [idx]: true }))
+                              setSelfCheckShown((prev) => ({ ...prev, [idx]: true }))
                             }
                           >
-                            ヒントを見る
+                            セルフチェック
                           </Button>
                         </div>
                       )}

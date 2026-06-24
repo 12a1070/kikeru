@@ -36,7 +36,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/meetings");
+      router.push("/episodes");
     } finally {
       setLoading(false);
     }
