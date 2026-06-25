@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, LogOut } from "lucide-react";
+import { Plus, LogOut, BookOpen } from "lucide-react";
 
 type Meeting = {
   id: string;
@@ -43,6 +43,14 @@ export default function MeetingsPage() {
       <header className="border-b px-4 py-3 flex items-center justify-between">
         <h1 className="font-bold text-lg">KIKERU</h1>
         <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => router.push("/episodes")}
+          >
+            <BookOpen className="size-4" />
+            エピソード
+          </Button>
           <Button size="sm" onClick={() => router.push("/meetings/new")}>
             <Plus className="size-4" />
             新しい会議
