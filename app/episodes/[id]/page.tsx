@@ -47,9 +47,8 @@ function AxisContent({ text }: { text: string }) {
   return (
     <ul className="flex flex-col gap-1">
       {lines.map((line, i) => (
-        <li key={i} className="text-sm text-muted-foreground flex gap-1.5 items-start">
-          <span className="shrink-0 mt-0.5">·</span>
-          <span>{line.replace(/^[・•\-]\s*/, "")}</span>
+        <li key={i} className="text-sm text-muted-foreground">
+          · {line.replace(/^[・•\-]\s*/, "")}
         </li>
       ))}
     </ul>

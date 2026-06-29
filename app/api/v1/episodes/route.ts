@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   }
 
   const body = await request.json();
-  const { title, situation } = body;
+  const { title, situation, source_type } = body;
 
   if (!situation || typeof situation !== "string" || situation.trim() === "") {
     return NextResponse.json(
@@ -66,6 +66,7 @@ export async function POST(request: Request) {
       user_id: user.id,
       title: autoTitle,
       situation: situation.trim(),
+      source_type: source_type === "transcript" ? "transcript" : "manual",
       status: "pending",
     })
     .select("id, title, status, created_at")
