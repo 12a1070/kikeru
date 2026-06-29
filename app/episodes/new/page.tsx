@@ -7,17 +7,24 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ChevronLeft } from "lucide-react";
 
+type SourceType = "manual" | "transcript";
+
 export default function NewEpisodePage() {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [situation, setSituation] = useState("");
+  const [sourceType, setSourceType] = useState<SourceType>("transcript");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   async function handleSubmit() {
     setError("");
     if (!situation.trim()) {
-      setError("エピソードの内容を入力してください");
+      setError(
+        sourceType === "transcript"
+          ? "トランスクリプトを貼り付けてください"
+          : "エピソードの内容を入力してください"
+      );
       return;
     }
 
@@ -26,7 +33,7 @@ export default function NewEpisodePage() {
       const createRes = await fetch("/api/v1/episodes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, situation }),
+        body: JSON.stringify({ title, situation, source_type: sourceType }),
       });
 
       if (!createRes.ok) {
@@ -58,6 +65,23 @@ export default function NewEpisodePage() {
       </header>
 
       <main className="max-w-2xl mx-auto p-4 flex flex-col gap-5">
+        <div className="flex gap-2">
+          <Button
+            variant={sourceType === "transcript" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSourceType("transcript")}
+          >
+            トランスクリプトから自動生成
+          </Button>
+          <Button
+            variant={sourceType === "manual" ? "default" : "outline"}
+            size="sm"
+            onClick={() => setSourceType("manual")}
+          >
+            手動で入力
+          </Button>
+        </div>
+
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium">タイトル（任意）</label>
           <Input
@@ -69,10 +93,23 @@ export default function NewEpisodePage() {
 
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium">
-            何があったか <span className="text-destructive">※必須</span>
+            {sourceType === "transcript" ? (
+              <>トランスクリプト <span className="text-destructive">※必須</span></>
+            ) : (
+              <>何があったか <span className="text-destructive">※必須</span></>
+            )}
           </label>
+          {sourceType === "transcript" && (
+            <p className="text-xs text-muted-foreground">
+              Fathom等の文字起こしをそのまま貼り付けてください。誤字修正・要点抽出・分析をAIが自動で行います。
+            </p>
+          )}
           <Textarea
-            placeholder="どんな場面で、何が起きて、どう感じたかを自由に書いてください"
+            placeholder={
+              sourceType === "transcript"
+                ? "文字起こしをそのまま貼り付けてください"
+                : "どんな場面で、何が起きて、どう感じたかを自由に書いてください"
+            }
             value={situation}
             onChange={(e) => setSituation(e.target.value)}
             className="min-h-48"
