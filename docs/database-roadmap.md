@@ -1,0 +1,118 @@
+# データベース設計（ロードマップ機能）
+
+Phase 12で追加する「会話ロードマップ機能」のテーブル設計。
+既存の`episodes`（Phase 11）に対して1件のロードマップ生成結果を紐づける構成とする。
+
+## ER図
+
+```mermaid
+erDiagram
+    users ||--o{ episodes : "has"
+    episodes ||--o| episode_results : "has"
+    episodes ||--o{ roadmaps : "has"
+    roadmaps ||--o| roadmap_results : "has"
+    users ||--o| user_profiles : "has"
+```
+
+## テーブル定義
+
+### roadmaps（ロードマップ生成セッション）
+
+| カラム     | 型          | NULL     | 説明                                        |
+| ---------- | ----------- | -------- | ------------------------------------------- |
+| id         | UUID        | NOT NULL | PK（gen_random_uuid()）                     |
+| user_id    | UUID        | NOT NULL | FK → users.id                               |
+| episode_id | UUID        | NOT NULL | FK → episodes.id                            |
+| status     | VARCHAR(20) | NOT NULL | `pending` / `processing` / `done` / `error` |
+| created_at | TIMESTAMP   | NOT NULL | 作成日時                                    |
+| updated_at | TIMESTAMP   | NOT NULL | 更新日時                                    |
+
+1つのエピソードに対して複数回ロードマップを生成できるよう、`episode_id`はUNIQUE制約を付けない
+（再生成のたびに新しい`roadmaps`行を作る）。
+
+### roadmap_results（AI生成結果）
+
+| カラム                | 型          | NULL     | 説明                                         |
+| --------------------- | ----------- | -------- | -------------------------------------------- |
+| id                    | UUID        | NOT NULL | PK                                           |
+| roadmap_id            | UUID        | NOT NULL | FK → roadmaps.id（UNIQUE）                   |
+| intent_analysis       | TEXT        | NULL     | 相手の意図分析                               |
+| pattern_a             | JSONB       | NULL     | パターンA（一般的な最適解）の回答候補        |
+| pattern_c             | JSONB       | NULL     | パターンC（コミュニケーション設定反映）の回答候補 |
+| score                 | INTEGER     | NULL     | 実際の発言とA/Cとの差分スコア（0〜100）      |
+| score_diff_points     | JSONB       | NULL     | スコアの差分ポイント（気づきの元になる箇条書き） |
+| selected_response_id  | VARCHAR(20) | NULL     | ユーザーが選んだ回答候補のid（未選択はNULL） |
+| processed_by          | VARCHAR(20) | NOT NULL | `gemini`                                     |
+| created_at            | TIMESTAMP   | NOT NULL | 作成日時                                     |
+
+## JSONBスキーマ定義
+
+**pattern_a / pattern_c**（構造は共通。`docs/roadmap-prompts.md`の出力スキーマに対応）
+```json
+{
+  "responses": [
+    {
+      "id": "a-1",
+      "text": "少し考える時間をいただけますでしょうか？",
+      "explanation": "・即答が難しい場合に、正直に時間が必要であることを伝えることで、的外れな回答を避けます。\n・相手に配慮しつつ、自分の状況を正確に伝えることで、スムーズなコミュニケーションを促します。"
+    }
+  ]
+}
+```
+`id`はDB保存時にサーバー側で採番する（`pattern_a`は`a-1`, `a-2`...、`pattern_c`は`c-1`, `c-2`...）。
+`selected_response_id`はこの`id`を参照する。
+
+**score_diff_points**
+```json
+[
+  "実際の発言では意図確認をせずに回答したが、A・Cはどちらも一度立ち止まって確認している",
+  "実際の発言は長くなりがちだが、Cは発言量を最小限に抑えている"
+]
+```
+
+## マイグレーションSQL
+
+```sql
+-- roadmaps
+CREATE TABLE roadmaps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  episode_id UUID NOT NULL REFERENCES episodes(id) ON DELETE CASCADE,
+  status VARCHAR(20) NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- roadmap_results
+CREATE TABLE roadmap_results (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  roadmap_id UUID NOT NULL UNIQUE REFERENCES roadmaps(id) ON DELETE CASCADE,
+  intent_analysis TEXT,
+  pattern_a JSONB,
+  pattern_c JSONB,
+  score INTEGER,
+  score_diff_points JSONB,
+  selected_response_id VARCHAR(20),
+  processed_by VARCHAR(20) NOT NULL DEFAULT 'gemini',
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- RLS（Row Level Security）: 本人のデータのみアクセス可
+ALTER TABLE roadmaps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE roadmap_results ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "roadmaps_user_only" ON roadmaps
+  FOR ALL USING (auth.uid() = user_id);
+
+CREATE POLICY "roadmap_results_user_only" ON roadmap_results
+  FOR ALL USING (
+    roadmap_id IN (SELECT id FROM roadmaps WHERE user_id = auth.uid())
+  );
+```
+
+## 補足: スコア算出について
+
+スコアはGemini呼び出し1回の中では生成しない（`docs/roadmap-prompts.md`のプロンプトはintent_analysis /
+pattern_a / pattern_cのみを返す）。ロードマップ生成処理（`lib/roadmap-processor.ts`、タスク5で実装）内で、
+生成されたpattern_a / pattern_cと、エピソードの`how`軸（実際の言動）を用いて追加のGemini呼び出しで
+スコアと差分ポイントを算出し、同じ`roadmap_results`行に書き込む。
