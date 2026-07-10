@@ -36,18 +36,23 @@ erDiagram
 | --------------------- | ----------- | -------- | -------------------------------------------- |
 | id                    | UUID        | NOT NULL | PK                                           |
 | roadmap_id            | UUID        | NOT NULL | FK → roadmaps.id（UNIQUE）                   |
+| triggering_question   | TEXT        | NULL     | 回答例のもとになった、相手の発言・質問       |
 | intent_analysis       | TEXT        | NULL     | 相手の意図分析                               |
-| pattern_a             | JSONB       | NULL     | パターンA（一般的な最適解）の回答候補        |
-| pattern_c             | JSONB       | NULL     | パターンC（コミュニケーション設定反映）の回答候補 |
-| score                 | INTEGER     | NULL     | 実際の発言とA/Cとの差分スコア（0〜100）      |
+| pattern_a             | JSONB       | NULL     | 一般的な最適解の回答候補（DBカラム名は`pattern_a`のまま維持） |
+| pattern_c             | JSONB       | NULL     | 設定を反映した回答例の回答候補（DBカラム名は`pattern_c`のまま維持） |
+| score                 | INTEGER     | NULL     | 実際の発言と各回答例との差分スコア（0〜100） |
 | score_diff_points     | JSONB       | NULL     | スコアの差分ポイント（気づきの元になる箇条書き） |
 | selected_response_id  | VARCHAR(20) | NULL     | ユーザーが選んだ回答候補のid（未選択はNULL） |
 | processed_by          | VARCHAR(20) | NOT NULL | `gemini`                                     |
 | created_at            | TIMESTAMP   | NOT NULL | 作成日時                                     |
 
+`triggering_question`は008マイグレーション（`008_add_roadmap_triggering_question.sql`）で追加した列。
+「回答例が何の質問に対するものか画面から分からない」というフィードバックを受けて追加した
+（詳細は`docs/roadmap-prompts.md`の改訂履歴を参照）。
+
 ## JSONBスキーマ定義
 
-**pattern_a / pattern_c**（構造は共通。`docs/roadmap-prompts.md`の出力スキーマに対応）
+**pattern_a（一般的な最適解） / pattern_c（設定を反映した回答例）**（構造は共通。`docs/roadmap-prompts.md`の出力スキーマに対応）
 ```json
 {
   "responses": [
@@ -108,6 +113,12 @@ CREATE POLICY "roadmap_results_user_only" ON roadmap_results
   FOR ALL USING (
     roadmap_id IN (SELECT id FROM roadmaps WHERE user_id = auth.uid())
   );
+```
+
+**追加マイグレーション（008_add_roadmap_triggering_question.sql）:**
+```sql
+ALTER TABLE roadmap_results
+  ADD COLUMN triggering_question TEXT;
 ```
 
 ## 補足: スコア算出について
