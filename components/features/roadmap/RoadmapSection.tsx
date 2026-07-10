@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { ChevronDown, ChevronUp, Sparkles, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronUp, Sparkles, RefreshCw, Settings } from "lucide-react";
 
 type ResponseCandidate = {
   id: string;
@@ -21,6 +22,7 @@ type RoadmapResult = {
   roadmap_id: string;
   episode_id: string;
   status: "pending" | "processing" | "done" | "error";
+  triggering_question: string | null;
   intent_analysis: string | null;
   pattern_a: Pattern | null;
   pattern_c: Pattern | null;
@@ -78,6 +80,7 @@ function ResponseCard({
 }
 
 export function RoadmapSection({ episodeId }: { episodeId: string }) {
+  const router = useRouter();
   const [roadmap, setRoadmap] = useState<RoadmapResult | null>(null);
   const [starting, setStarting] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
@@ -115,6 +118,7 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
         roadmap_id: created.id,
         episode_id: episodeId,
         status: created.status,
+        triggering_question: null,
         intent_analysis: null,
         pattern_a: null,
         pattern_c: null,
@@ -187,6 +191,17 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
         <>
           <Card>
             <CardHeader>
+              <CardTitle className="text-base">💬 何と言われたか</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                {roadmap.triggering_question}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle className="text-base">🎯 相手の意図分析</CardTitle>
             </CardHeader>
             <CardContent>
@@ -229,7 +244,7 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">✅ パターンA（一般的な最適解）</CardTitle>
+              <CardTitle className="text-base">✅ 一般的な最適解</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {roadmap.pattern_a?.responses.map((r) => (
@@ -245,7 +260,17 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">🙋 パターンC（あなたの設定を反映した回答例）</CardTitle>
+              <CardTitle className="text-base">🙋 設定を反映した回答例</CardTitle>
+              <CardAction>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => router.push("/settings/profile")}
+                >
+                  <Settings className="size-3" />
+                  設定を編集
+                </Button>
+              </CardAction>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {roadmap.pattern_c?.responses.map((r) => (
