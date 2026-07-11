@@ -21,8 +21,11 @@ type GenerationResult = {
   triggering_question: string;
   my_actual_response: string;
   intent_analysis: string;
+  intent_evidence: string;
+  future_check: string;
   pattern_a: GeneratedPattern;
   pattern_c: GeneratedPattern;
+  summary: string;
 };
 
 type ScoringResult = {
@@ -53,6 +56,15 @@ triggering_questionの原文に「その」「これ」「この」「それ」�
 【ステップ2: 意図分析】
 ステップ1で特定した発言・質問について、表面的な意味だけでなく、相手が本当に求めていたこと・期待していたことを分析する。
 
+【ステップ2.5: 意図分析の根拠と今後の確認方法】
+ステップ2の意図分析について、以下の2点を明示する。
+- intent_evidence: 具体的にエピソードのどの部分（5W1Hのうちどの軸の内容か、トランスクリプトのどの発言か）から、
+  「相手の意図をこう読み取れる」「実際の回答とズレていた」と判断したのか、根拠を具体的に示す。
+  単に「〜と考えられる」で終わらせず、判断の元になった具体的な事実を明記する。
+- future_check: 今後、同じような場面に遭遇したときに、相手の意図を汲み取れているか確認するために
+  具体的にどう振る舞えばよいか（どんな質問をする、どんな点に注目するなど）を1〜2個提示する。
+  「意識する」「気をつける」のような曖昧な表現は禁止。実行可能な具体的な行動にする。
+
 【ステップ3: 一般的な最適解】
 ステップ1の発言・質問に対して「こう返すべきだった」という、相手を困惑させたり怒らせたりしない、
 社会通念に沿った適切な受け答えの例を2〜3個提示する。ステップ1で抽出した実際の回答とは違う切り口・
@@ -70,9 +82,15 @@ triggering_questionの原文に「その」「これ」「この」「それ」�
 実行しづらい回答を繰り返さないようにする。
 各回答例に「なぜその回答を選んだか」「どんな思考プロセスで生成したか」の解説を添える。
 
+【ステップ5: 要点まとめ】
+この場面全体を通じて、「何に気づけたか」「次にどうすればいいか」を2〜3行で簡潔にまとめる。
+一般的な最適解を丸暗記して薄い返事をするのではなく、意図分析の根拠（intent_evidence）と
+今後の確認方法（future_check）を踏まえた、この人自身の振り返りとして意味のある内容にする。
+
 【出力ルール】
 - triggering_question・my_actual_responseは1〜2文で簡潔にまとめる。JSON配列は禁止。
-- intent_analysisは「・」始まりの箇条書き2〜4行を1つの文字列で返す。JSON配列は禁止。
+- intent_analysis・intent_evidenceは「・」始まりの箇条書き2〜4行を1つの文字列で返す。JSON配列は禁止。
+- future_check・summaryは「・」始まりの箇条書き1〜3行を1つの文字列で返す。JSON配列は禁止。
 - pattern_a・pattern_cのresponsesは2〜3件。各要素はtext（回答本文）とexplanation（解説、箇条書き2〜4行を1つの文字列）を持つ。
 - 推測にはその旨を明記する（「〜と考えられる」「〜の可能性がある」）。
 
@@ -81,12 +99,15 @@ triggering_questionの原文に「その」「これ」「この」「それ」�
   "triggering_question": "",
   "my_actual_response": "",
   "intent_analysis": "",
+  "intent_evidence": "",
+  "future_check": "",
   "pattern_a": {
     "responses": [{"text": "", "explanation": ""}]
   },
   "pattern_c": {
     "responses": [{"text": "", "explanation": ""}]
-  }
+  },
+  "summary": ""
 }`;
 
 const SCORING_SYSTEM_PROMPT = `あなたはコミュニケーションの振り返りを支援するAIアシスタントです。
@@ -233,10 +254,13 @@ ${patternC.responses.map((r) => `・${r.text}`).join("\n")}`;
       triggering_question: generated.triggering_question,
       my_actual_response: generated.my_actual_response,
       intent_analysis: generated.intent_analysis,
+      intent_evidence: generated.intent_evidence,
+      future_check: generated.future_check,
       pattern_a: patternA,
       pattern_c: patternC,
       score: scoring.score,
       score_diff_points: scoring.score_diff_points,
+      summary: generated.summary,
       processed_by: "gemini",
     });
 

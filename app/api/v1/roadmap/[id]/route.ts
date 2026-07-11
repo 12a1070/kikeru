@@ -40,7 +40,7 @@ export async function GET(
   const { data: result } = await supabase
     .from("roadmap_results")
     .select(
-      "triggering_question, my_actual_response, intent_analysis, pattern_a, pattern_c, score, score_diff_points, selected_response_id"
+      "triggering_question, my_actual_response, intent_analysis, intent_evidence, future_check, pattern_a, pattern_c, score, score_diff_points, selected_response_id, summary"
     )
     .eq("roadmap_id", id)
     .single();
@@ -57,12 +57,15 @@ export async function GET(
     triggering_question: result?.triggering_question ?? null,
     my_actual_response: result?.my_actual_response ?? null,
     intent_analysis: result?.intent_analysis ?? null,
+    intent_evidence: result?.intent_evidence ?? null,
+    future_check: result?.future_check ?? null,
     pattern_a: result?.pattern_a ?? null,
     pattern_c: result?.pattern_c ?? null,
     score: result?.score ?? null,
     score_diff_points: result?.score_diff_points ?? null,
     selected_response_id: result?.selected_response_id ?? null,
     feedback: feedbackRows ?? [],
+    summary: result?.summary ?? null,
   });
 }
 

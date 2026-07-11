@@ -31,13 +31,32 @@ type RoadmapResult = {
   triggering_question: string | null;
   my_actual_response: string | null;
   intent_analysis: string | null;
+  intent_evidence: string | null;
+  future_check: string | null;
   pattern_a: Pattern | null;
   pattern_c: Pattern | null;
   score: number | null;
   score_diff_points: string[] | null;
   selected_response_id: string | null;
   feedback: ResponseFeedback[];
+  summary: string | null;
 };
+
+function BulletList({ text }: { text: string | null }) {
+  const lines = (text ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  return (
+    <ul className="flex flex-col gap-1">
+      {lines.map((line, i) => (
+        <li key={i} className="text-sm text-muted-foreground">
+          · {line.replace(/^[・•\-]\s*/, "")}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function ResponseCard({
   response,
@@ -222,12 +241,15 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
         triggering_question: null,
         my_actual_response: null,
         intent_analysis: null,
+        intent_evidence: null,
+        future_check: null,
         pattern_a: null,
         pattern_c: null,
         score: null,
         score_diff_points: null,
         selected_response_id: null,
         feedback: [],
+        summary: null,
       });
       setRetryKey((k) => k + 1);
     } finally {
@@ -346,17 +368,23 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
               <CardTitle className="text-base">🎯 相手の意図分析</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="flex flex-col gap-1">
-                {(roadmap.intent_analysis ?? "")
-                  .split("\n")
-                  .map((l) => l.trim())
-                  .filter(Boolean)
-                  .map((line, i) => (
-                    <li key={i} className="text-sm text-muted-foreground">
-                      · {line.replace(/^[・•\-]\s*/, "")}
-                    </li>
-                  ))}
-              </ul>
+              <BulletList text={roadmap.intent_analysis} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">🔍 その意図をどう読み取ったか</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-1">根拠</p>
+                <BulletList text={roadmap.intent_evidence} />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-1">次回、どう確認するか</p>
+                <BulletList text={roadmap.future_check} />
+              </div>
             </CardContent>
           </Card>
 
@@ -432,6 +460,15 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
                   onSubmitFeedback={(reaction, note) => handleFeedback(r, reaction, note)}
                 />
               ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">📝 要点まとめ</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <BulletList text={roadmap.summary} />
             </CardContent>
           </Card>
         </>
