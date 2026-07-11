@@ -19,6 +19,7 @@ type GeneratedPattern = {
 
 type GenerationResult = {
   triggering_question: string;
+  my_actual_response: string;
   intent_analysis: string;
   pattern_a: GeneratedPattern;
   pattern_c: GeneratedPattern;
@@ -33,17 +34,21 @@ const GENERATION_SYSTEM_PROMPT = `あなたはコミュニケーションの振�
 エピソードの内容から、相手とのやりとりの中で「自分がどう返せばよかったか」を提示してください。
 説明文・コードブロック記号は不要です。JSON形式のみで出力してください。
 
-【ステップ1: 相手の発言・質問の抽出】
-エピソードの内容から、回答例が「何に対する返答なのか」が読み手に伝わるよう、
-相手が実際に発した質問・発言を1つ特定し、できるだけ原文に近い形で1文にまとめる。
-原文がそのまま残っていない場合は、内容から再構成した上でその旨が分かるようにする。
+【ステップ1: 質問と実際の回答の抽出】
+エピソードの内容（トランスクリプトの原文が渡されている場合はそれを優先して使う）から、
+やりとりの中で象徴的な場面を1つ特定し、以下の2つを抽出する。
+- triggering_question: 相手が実際に発した質問・発言。できるだけ原文に近い形で1文にまとめる。
+- my_actual_response: その質問・発言に対して、自分が実際に返した発言。できるだけ原文に近い形でまとめる。
+原文がそのまま残っていない場合や、実際の回答が record されていない場合は、
+内容から再構成した上でその旨が分かるようにする（例:「〜という趣旨の返答をしたと推測される」）。
 
 【ステップ2: 意図分析】
 ステップ1で特定した発言・質問について、表面的な意味だけでなく、相手が本当に求めていたこと・期待していたことを分析する。
 
 【ステップ3: 一般的な最適解】
 ステップ1の発言・質問に対して「こう返すべきだった」という、相手を困惑させたり怒らせたりしない、
-社会通念に沿った適切な受け答えの例を2〜3個提示する。
+社会通念に沿った適切な受け答えの例を2〜3個提示する。ステップ1で抽出した実際の回答とは違う切り口・
+違う言い回しになるよう意識する（実際の回答をそのまま繰り返さない）。
 相手との関係を壊さない範囲で、できるだけ短く・シンプルな言葉を選ぶ。長く話すより、短く的確に返す方針とする。
 各回答例に「なぜその回答を選んだか」「どんな思考プロセスで生成したか」の解説を添える。
 解説はユーザーが自分でも同じように考えられるようになることを目的とし、具体的に書く。
@@ -58,7 +63,7 @@ const GENERATION_SYSTEM_PROMPT = `あなたはコミュニケーションの振�
 各回答例に「なぜその回答を選んだか」「どんな思考プロセスで生成したか」の解説を添える。
 
 【出力ルール】
-- triggering_questionは1〜2文で簡潔にまとめる。JSON配列は禁止。
+- triggering_question・my_actual_responseは1〜2文で簡潔にまとめる。JSON配列は禁止。
 - intent_analysisは「・」始まりの箇条書き2〜4行を1つの文字列で返す。JSON配列は禁止。
 - pattern_a・pattern_cのresponsesは2〜3件。各要素はtext（回答本文）とexplanation（解説、箇条書き2〜4行を1つの文字列）を持つ。
 - 推測にはその旨を明記する（「〜と考えられる」「〜の可能性がある」）。
@@ -66,6 +71,7 @@ const GENERATION_SYSTEM_PROMPT = `あなたはコミュニケーションの振�
 出力スキーマ:
 {
   "triggering_question": "",
+  "my_actual_response": "",
   "intent_analysis": "",
   "pattern_a": {
     "responses": [{"text": "", "explanation": ""}]
@@ -76,17 +82,17 @@ const GENERATION_SYSTEM_PROMPT = `あなたはコミュニケーションの振�
 }`;
 
 const SCORING_SYSTEM_PROMPT = `あなたはコミュニケーションの振り返りを支援するAIアシスタントです。
-実際の言動と、AIが提示した回答例（一般的な最適解・設定を反映した回答例）を比較し、差分をスコアで可視化してください。
+実際にユーザーが返した発言と、AIが提示した回答例（一般的な最適解・設定を反映した回答例）を比較し、差分をスコアで可視化してください。
 説明文・コードブロック記号は不要です。JSON形式のみで出力してください。
 
 【スコアの考え方】
-- 100点に近いほど、実際の言動が回答例の方向性（相手の意図を汲み取り、簡潔で適切な受け答え）に近い。
-- 0点に近いほど、実際の言動が意図とずれていたり、回答例と大きく異なる。
-- スコアは実際の言動の「良し悪しの断定」ではなく、あくまで回答例との方向性の一致度を表す。
+- 100点に近いほど、実際の発言が回答例の方向性（相手の意図を汲み取り、簡潔で適切な受け答え）に近い。
+- 0点に近いほど、実際の発言が意図とずれていたり、回答例と大きく異なる。
+- スコアは実際の発言の「良し悪しの断定」ではなく、あくまで回答例との方向性の一致度を表す。
 
 【出力ルール】
 - scoreは0〜100の整数。
-- score_diff_pointsは2〜4件。実際の言動と回答例を比較した際の具体的な差分（気づきにつながる点）を1文ずつ挙げる。
+- score_diff_pointsは2〜4件。実際の発言と回答例を比較した際の具体的な差分（気づきにつながる点）を1文ずつ挙げる。
 
 出力スキーマ:
 {
@@ -124,6 +130,12 @@ export async function processRoadmap(roadmapId: string): Promise<void> {
 
     if (!episodeResult?.analysis) throw new Error("Episode analysis not found");
 
+    const { data: episode } = await supabaseAdmin
+      .from("episodes")
+      .select("situation, source_type")
+      .eq("id", roadmap.episode_id)
+      .single();
+
     const { data: profile } = await supabaseAdmin
       .from("user_profiles")
       .select("strengths, challenges, preferences")
@@ -151,6 +163,11 @@ export async function processRoadmap(roadmapId: string): Promise<void> {
             .join("\n")}`
         : "";
 
+    const transcriptSection =
+      episode?.source_type === "transcript" && episode.situation
+        ? `\n\n【会話のトランスクリプト原文】\n${episode.situation}`
+        : "";
+
     const generationUserPrompt = `【相手とのやりとり（誰と）】
 ${analysis.whom?.content ?? ""}
 
@@ -158,7 +175,7 @@ ${analysis.whom?.content ?? ""}
 ${analysis.what?.content ?? ""}
 
 【結果】
-${analysis.result?.content ?? ""}
+${analysis.result?.content ?? ""}${transcriptSection}
 
 【コミュニケーション設定】
 得意なこと:
@@ -183,8 +200,8 @@ ${userProfile.preferences.map((p: string) => `・${p}`).join("\n")}${hardFeedbac
     const patternA = assignResponseIds(generated.pattern_a, "a");
     const patternC = assignResponseIds(generated.pattern_c, "c");
 
-    const scoringUserPrompt = `【実際の言動（次にどうするか、として振り返られた内容）】
-${analysis.how?.content ?? ""}
+    const scoringUserPrompt = `【実際にユーザーが返した発言】
+${generated.my_actual_response}
 
 【一般的な最適解】
 ${patternA.responses.map((r) => `・${r.text}`).join("\n")}
@@ -206,6 +223,7 @@ ${patternC.responses.map((r) => `・${r.text}`).join("\n")}`;
     await supabaseAdmin.from("roadmap_results").insert({
       roadmap_id: roadmapId,
       triggering_question: generated.triggering_question,
+      my_actual_response: generated.my_actual_response,
       intent_analysis: generated.intent_analysis,
       pattern_a: patternA,
       pattern_c: patternC,

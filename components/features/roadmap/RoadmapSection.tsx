@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardAction } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { ChevronDown, ChevronUp, Sparkles, RefreshCw, Settings, ThumbsUp, ThumbsDown } from "lucide-react";
@@ -29,6 +29,7 @@ type RoadmapResult = {
   episode_id: string;
   status: "pending" | "processing" | "done" | "error";
   triggering_question: string | null;
+  my_actual_response: string | null;
   intent_analysis: string | null;
   pattern_a: Pattern | null;
   pattern_c: Pattern | null;
@@ -219,6 +220,7 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
         episode_id: episodeId,
         status: created.status,
         triggering_question: null,
+        my_actual_response: null,
         intent_analysis: null,
         pattern_a: null,
         pattern_c: null,
@@ -330,6 +332,17 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
 
           <Card>
             <CardHeader>
+              <CardTitle className="text-base">🗣️ 実際にはこう答えた</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                {roadmap.my_actual_response}
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <CardTitle className="text-base">🎯 相手の意図分析</CardTitle>
             </CardHeader>
             <CardContent>
@@ -373,6 +386,9 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">✅ 一般的な最適解</CardTitle>
+              <CardDescription>
+                「{roadmap.triggering_question}」に対する回答例
+              </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-2">
               {roadmap.pattern_a?.responses.map((r) => (
@@ -390,6 +406,9 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
           <Card>
             <CardHeader>
               <CardTitle className="text-base">🙋 設定を反映した回答例</CardTitle>
+              <CardDescription>
+                「{roadmap.triggering_question}」に対する回答例
+              </CardDescription>
               <CardAction>
                 <Button
                   variant="ghost"
