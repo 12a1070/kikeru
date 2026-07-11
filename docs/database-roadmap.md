@@ -41,11 +41,14 @@ erDiagram
 | triggering_question   | TEXT        | NULL     | 回答例のもとになった、相手の発言・質問       |
 | my_actual_response    | TEXT        | NULL     | その発言・質問に対して、実際にユーザーが返した発言 |
 | intent_analysis       | TEXT        | NULL     | 相手の意図分析                               |
+| intent_evidence       | TEXT        | NULL     | 意図分析の根拠（エピソードのどの部分から読み取ったか） |
+| future_check          | TEXT        | NULL     | 今後、同じような場面での具体的な確認方法     |
 | pattern_a             | JSONB       | NULL     | 一般的な最適解の回答候補（DBカラム名は`pattern_a`のまま維持） |
 | pattern_c             | JSONB       | NULL     | 設定を反映した回答例の回答候補（DBカラム名は`pattern_c`のまま維持） |
 | score                 | INTEGER     | NULL     | 実際の発言と各回答例との差分スコア（0〜100） |
 | score_diff_points     | JSONB       | NULL     | スコアの差分ポイント（気づきの元になる箇条書き） |
 | selected_response_id  | VARCHAR(20) | NULL     | ユーザーが選んだ回答候補のid（未選択はNULL） |
+| summary               | TEXT        | NULL     | この場面全体の要点まとめ（気づき・次にどうすべきか） |
 | processed_by          | VARCHAR(20) | NOT NULL | `gemini`                                     |
 | created_at            | TIMESTAMP   | NOT NULL | 作成日時                                     |
 
@@ -56,6 +59,11 @@ erDiagram
 `my_actual_response`は010マイグレーション（`010_add_roadmap_actual_response.sql`）で追加した列。
 「実際に何と答えたか」と回答例を直接対比したいという要望を受けて追加した
 （詳細は`docs/roadmap-prompts.md`の改訂履歴を参照）。
+
+`intent_evidence`・`future_check`・`summary`は011マイグレーション
+（`011_add_roadmap_deep_dive_and_summary.sql`）で追加した列。メンターから「一般的な回答例を見たときに、
+具体的にどの5W1Hから意図が汲み取れていないと気づいたのか、今後どう確認するつもりなのかを深掘りしたくなる」
+というフィードバックを受けて追加した（詳細は`docs/roadmap-prompts.md`の改訂履歴を参照）。
 
 ### response_feedback（回答候補への手応えフィードバック）
 
@@ -172,6 +180,14 @@ CREATE POLICY "response_feedback_user_only" ON response_feedback
 ```sql
 ALTER TABLE roadmap_results
   ADD COLUMN my_actual_response TEXT;
+```
+
+**追加マイグレーション（011_add_roadmap_deep_dive_and_summary.sql）:**
+```sql
+ALTER TABLE roadmap_results
+  ADD COLUMN intent_evidence TEXT,
+  ADD COLUMN future_check TEXT,
+  ADD COLUMN summary TEXT;
 ```
 
 ## 補足: スコア算出について
