@@ -11,7 +11,9 @@ erDiagram
     episodes ||--o| episode_results : "has"
     episodes ||--o{ roadmaps : "has"
     roadmaps ||--o| roadmap_results : "has"
+    roadmaps ||--o{ response_feedback : "has"
     users ||--o| user_profiles : "has"
+    users ||--o{ response_feedback : "has"
 ```
 
 ## テーブル定義
@@ -49,6 +51,25 @@ erDiagram
 `triggering_question`は008マイグレーション（`008_add_roadmap_triggering_question.sql`）で追加した列。
 「回答例が何の質問に対するものか画面から分からない」というフィードバックを受けて追加した
 （詳細は`docs/roadmap-prompts.md`の改訂履歴を参照）。
+
+### response_feedback（回答候補への手応えフィードバック）
+
+| カラム         | 型          | NULL     | 説明                                                |
+| -------------- | ----------- | -------- | --------------------------------------------------- |
+| id             | UUID        | NOT NULL | PK                                                   |
+| user_id        | UUID        | NOT NULL | FK → users.id                                        |
+| roadmap_id     | UUID        | NOT NULL | FK → roadmaps.id                                     |
+| response_id    | VARCHAR(20) | NOT NULL | フィードバック対象の回答候補id（`pattern_c`内のid）  |
+| response_text  | TEXT        | NOT NULL | フィードバック対象の回答本文（生成時点のテキストを保存） |
+| reaction       | VARCHAR(20) | NOT NULL | `can_say`（言えそう） / `hard`（難しい）             |
+| note           | TEXT        | NULL     | 任意の一言メモ（なぜそう感じたか）                   |
+| created_at     | TIMESTAMP   | NOT NULL | 作成日時                                             |
+
+009マイグレーション（`009_add_response_feedback.sql`）で追加。「設定を反映した回答例」の生成が
+一方通行で、ユーザー自身の実感（この回答例は自分には言えそう/難しい）を反映する手段がないという
+フィードバックを受けて追加した。`reaction = 'hard'`のフィードバックは、次回以降のロードマップ生成
+プロンプトに「過去に難しいと感じた回答の傾向」として渡され、同じ理由で実行しづらい回答例が
+繰り返し提示されることを防ぐ（詳細は`docs/roadmap-prompts.md`の改訂履歴を参照）。
 
 ## JSONBスキーマ定義
 
@@ -119,6 +140,27 @@ CREATE POLICY "roadmap_results_user_only" ON roadmap_results
 ```sql
 ALTER TABLE roadmap_results
   ADD COLUMN triggering_question TEXT;
+```
+
+**追加マイグレーション（009_add_response_feedback.sql）:**
+```sql
+-- response_feedback
+CREATE TABLE response_feedback (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  roadmap_id UUID NOT NULL REFERENCES roadmaps(id) ON DELETE CASCADE,
+  response_id VARCHAR(20) NOT NULL,
+  response_text TEXT NOT NULL,
+  reaction VARCHAR(20) NOT NULL,
+  note TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- RLS
+ALTER TABLE response_feedback ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "response_feedback_user_only" ON response_feedback
+  FOR ALL USING (auth.uid() = user_id);
 ```
 
 ## 補足: スコア算出について
