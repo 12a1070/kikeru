@@ -39,6 +39,7 @@ erDiagram
 | id                    | UUID        | NOT NULL | PK                                           |
 | roadmap_id            | UUID        | NOT NULL | FK → roadmaps.id（UNIQUE）                   |
 | triggering_question   | TEXT        | NULL     | 回答例のもとになった、相手の発言・質問       |
+| my_actual_response    | TEXT        | NULL     | その発言・質問に対して、実際にユーザーが返した発言 |
 | intent_analysis       | TEXT        | NULL     | 相手の意図分析                               |
 | pattern_a             | JSONB       | NULL     | 一般的な最適解の回答候補（DBカラム名は`pattern_a`のまま維持） |
 | pattern_c             | JSONB       | NULL     | 設定を反映した回答例の回答候補（DBカラム名は`pattern_c`のまま維持） |
@@ -50,6 +51,10 @@ erDiagram
 
 `triggering_question`は008マイグレーション（`008_add_roadmap_triggering_question.sql`）で追加した列。
 「回答例が何の質問に対するものか画面から分からない」というフィードバックを受けて追加した
+（詳細は`docs/roadmap-prompts.md`の改訂履歴を参照）。
+
+`my_actual_response`は010マイグレーション（`010_add_roadmap_actual_response.sql`）で追加した列。
+「実際に何と答えたか」と回答例を直接対比したいという要望を受けて追加した
 （詳細は`docs/roadmap-prompts.md`の改訂履歴を参照）。
 
 ### response_feedback（回答候補への手応えフィードバック）
@@ -163,9 +168,15 @@ CREATE POLICY "response_feedback_user_only" ON response_feedback
   FOR ALL USING (auth.uid() = user_id);
 ```
 
+**追加マイグレーション（010_add_roadmap_actual_response.sql）:**
+```sql
+ALTER TABLE roadmap_results
+  ADD COLUMN my_actual_response TEXT;
+```
+
 ## 補足: スコア算出について
 
 スコアはGemini呼び出し1回の中では生成しない（`docs/roadmap-prompts.md`のプロンプトはintent_analysis /
-pattern_a / pattern_cのみを返す）。ロードマップ生成処理（`lib/roadmap-processor.ts`、タスク5で実装）内で、
-生成されたpattern_a / pattern_cと、エピソードの`how`軸（実際の言動）を用いて追加のGemini呼び出しで
-スコアと差分ポイントを算出し、同じ`roadmap_results`行に書き込む。
+pattern_a / pattern_cのみを返す）。ロードマップ生成処理（`lib/roadmap-processor.ts`）内で、
+生成されたpattern_a / pattern_cと、生成ステップで抽出した`my_actual_response`（実際にユーザーが
+返した発言）を用いて追加のGemini呼び出しでスコアと差分ポイントを算出し、同じ`roadmap_results`行に書き込む。
