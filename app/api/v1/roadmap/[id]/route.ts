@@ -45,6 +45,11 @@ export async function GET(
     .eq("roadmap_id", id)
     .single();
 
+  const { data: feedbackRows } = await supabase
+    .from("response_feedback")
+    .select("response_id, reaction, note")
+    .eq("roadmap_id", id);
+
   return NextResponse.json({
     roadmap_id: id,
     episode_id: roadmap.episode_id,
@@ -56,6 +61,7 @@ export async function GET(
     score: result?.score ?? null,
     score_diff_points: result?.score_diff_points ?? null,
     selected_response_id: result?.selected_response_id ?? null,
+    feedback: feedbackRows ?? [],
   });
 }
 

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardAction } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { ChevronDown, ChevronUp, Sparkles, RefreshCw, Settings } from "lucide-react";
+import { ChevronDown, ChevronUp, Sparkles, RefreshCw, Settings, ThumbsUp, ThumbsDown } from "lucide-react";
 
 type ResponseCandidate = {
   id: string;
@@ -16,6 +16,12 @@ type ResponseCandidate = {
 
 type Pattern = {
   responses: ResponseCandidate[];
+};
+
+type ResponseFeedback = {
+  response_id: string;
+  reaction: "can_say" | "hard";
+  note: string | null;
 };
 
 type RoadmapResult = {
@@ -29,18 +35,41 @@ type RoadmapResult = {
   score: number | null;
   score_diff_points: string[] | null;
   selected_response_id: string | null;
+  feedback: ResponseFeedback[];
 };
 
 function ResponseCard({
   response,
   selected,
   onSelect,
+  feedback,
+  showFeedback,
+  onSubmitFeedback,
 }: {
   response: ResponseCandidate;
   selected: boolean;
   onSelect: () => void;
+  feedback?: ResponseFeedback;
+  showFeedback: boolean;
+  onSubmitFeedback?: (reaction: "can_say" | "hard", note: string) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [pendingReaction, setPendingReaction] = useState<"can_say" | "hard" | null>(null);
+  const [note, setNote] = useState("");
+
+  function startFeedback(reaction: "can_say" | "hard") {
+    setPendingReaction(reaction);
+    setFeedbackOpen(true);
+  }
+
+  function submit() {
+    if (!pendingReaction) return;
+    onSubmitFeedback?.(pendingReaction, note);
+    setFeedbackOpen(false);
+    setNote("");
+    setPendingReaction(null);
+  }
 
   return (
     <div
@@ -59,21 +88,92 @@ function ResponseCard({
         />
         <p className="text-sm flex-1">{response.text}</p>
       </div>
-      <button
-        type="button"
-        className="text-xs text-muted-foreground flex items-center gap-1 self-start"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((o) => !o);
-        }}
-      >
-        {open ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
-        解説
-      </button>
+      <div className="flex items-center gap-3 flex-wrap">
+        <button
+          type="button"
+          className="text-xs text-muted-foreground flex items-center gap-1"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((o) => !o);
+          }}
+        >
+          {open ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+          解説
+        </button>
+
+        {showFeedback && !feedback && (
+          <>
+            <button
+              type="button"
+              className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"
+              onClick={(e) => {
+                e.stopPropagation();
+                startFeedback("can_say");
+              }}
+            >
+              <ThumbsUp className="size-3" />
+              言えそう
+            </button>
+            <button
+              type="button"
+              className="text-xs text-muted-foreground flex items-center gap-1 hover:text-foreground"
+              onClick={(e) => {
+                e.stopPropagation();
+                startFeedback("hard");
+              }}
+            >
+              <ThumbsDown className="size-3" />
+              難しい
+            </button>
+          </>
+        )}
+
+        {feedback && (
+          <span className="text-xs text-muted-foreground">
+            {feedback.reaction === "can_say" ? "👍 言えそう" : "👎 難しい"}
+            {feedback.note ? `（${feedback.note}）` : ""}
+          </span>
+        )}
+      </div>
       {open && (
         <p className="text-xs text-muted-foreground bg-muted/50 rounded p-2">
           {response.explanation}
         </p>
+      )}
+      {feedbackOpen && (
+        <div
+          className="flex flex-col gap-2 bg-muted/50 rounded p-2"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <p className="text-xs text-muted-foreground">
+            {pendingReaction === "can_say"
+              ? "言えそうと思った理由があれば書いてください（任意）"
+              : "難しいと思った理由があれば書いてください（任意）"}
+          </p>
+          <input
+            type="text"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            className="text-xs border rounded px-2 py-1 bg-background"
+            placeholder="例: この場では緊張して言葉が出なさそう"
+          />
+          <div className="flex gap-2">
+            <Button size="xs" onClick={submit}>
+              送信
+            </Button>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => {
+                setFeedbackOpen(false);
+                setPendingReaction(null);
+                setNote("");
+              }}
+            >
+              キャンセル
+            </Button>
+          </div>
+        </div>
       )}
     </div>
   );
@@ -125,6 +225,7 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
         score: null,
         score_diff_points: null,
         selected_response_id: null,
+        feedback: [],
       });
       setRetryKey((k) => k + 1);
     } finally {
@@ -146,6 +247,33 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
     } finally {
       setSelecting(false);
     }
+  }
+
+  async function handleFeedback(
+    response: ResponseCandidate,
+    reaction: "can_say" | "hard",
+    note: string
+  ) {
+    if (!roadmap) return;
+    const res = await fetch("/api/v1/response-feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        roadmap_id: roadmap.roadmap_id,
+        response_id: response.id,
+        response_text: response.text,
+        reaction,
+        note,
+      }),
+    });
+    if (!res.ok) return;
+    setRoadmap({
+      ...roadmap,
+      feedback: [
+        ...roadmap.feedback,
+        { response_id: response.id, reaction, note: note.trim() || null },
+      ],
+    });
   }
 
   const isProcessing =
@@ -253,6 +381,7 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
                   response={r}
                   selected={roadmap.selected_response_id === r.id}
                   onSelect={() => !selecting && handleSelect(r.id)}
+                  showFeedback={false}
                 />
               ))}
             </CardContent>
@@ -279,6 +408,9 @@ export function RoadmapSection({ episodeId }: { episodeId: string }) {
                   response={r}
                   selected={roadmap.selected_response_id === r.id}
                   onSelect={() => !selecting && handleSelect(r.id)}
+                  showFeedback
+                  feedback={roadmap.feedback.find((f) => f.response_id === r.id)}
+                  onSubmitFeedback={(reaction, note) => handleFeedback(r, reaction, note)}
                 />
               ))}
             </CardContent>

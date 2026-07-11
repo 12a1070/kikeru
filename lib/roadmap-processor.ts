@@ -53,6 +53,8 @@ const GENERATION_SYSTEM_PROMPT = `あなたはコミュニケーションの振�
 現実的なベスト回答の例を2〜3個提示する。
 発言量を最小限に抑え、かつ自然に見える回答を最優先とする。「黙る」「その場を離れる」のような回避策ではなく、
 自然に振る舞える具体的・最小限の言動を出すこと。
+「過去に難しいと感じた回答」が渡された場合は、その傾向を踏まえ、同じ言い回し・同じ理由で
+実行しづらい回答を繰り返さないようにする。
 各回答例に「なぜその回答を選んだか」「どんな思考プロセスで生成したか」の解説を添える。
 
 【出力ルール】
@@ -131,6 +133,24 @@ export async function processRoadmap(roadmapId: string): Promise<void> {
     const userProfile = profile ?? DEFAULT_USER_PROFILE;
     const analysis = episodeResult.analysis;
 
+    const { data: hardFeedback } = await supabaseAdmin
+      .from("response_feedback")
+      .select("response_text, note")
+      .eq("user_id", roadmap.user_id)
+      .eq("reaction", "hard")
+      .order("created_at", { ascending: false })
+      .limit(10);
+
+    const hardFeedbackSection =
+      hardFeedback && hardFeedback.length > 0
+        ? `\n\n【過去に難しいと感じた回答】\n${hardFeedback
+            .map(
+              (f) =>
+                `・「${f.response_text}」${f.note ? `（理由: ${f.note}）` : ""}`
+            )
+            .join("\n")}`
+        : "";
+
     const generationUserPrompt = `【相手とのやりとり（誰と）】
 ${analysis.whom?.content ?? ""}
 
@@ -146,7 +166,7 @@ ${userProfile.strengths.map((s: string) => `・${s}`).join("\n")}
 苦手なこと:
 ${userProfile.challenges.map((c: string) => `・${c}`).join("\n")}
 回答生成の方針:
-${userProfile.preferences.map((p: string) => `・${p}`).join("\n")}`;
+${userProfile.preferences.map((p: string) => `・${p}`).join("\n")}${hardFeedbackSection}`;
 
     const model = getFlashModel();
     const generationResponse = await generateWithRetry(() =>
