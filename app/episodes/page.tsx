@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, LogOut, MessageSquare } from "lucide-react";
+import { Plus, LogOut, MessageSquare, Settings } from "lucide-react";
 
 type Episode = {
   id: string;
@@ -52,6 +52,13 @@ export default function EpisodesPage() {
           <Button size="sm" onClick={() => router.push("/episodes/new")}>
             <Plus className="size-4" />
             新しいエピソード
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => router.push("/settings/profile")}
+          >
+            <Settings className="size-4" />
           </Button>
           <Button
             size="sm"

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChevronLeft, RefreshCw, Trash2 } from "lucide-react";
+import { RoadmapSection } from "@/components/features/roadmap/RoadmapSection";
 
 type AnalysisAxis = {
   label: string;
@@ -203,6 +204,9 @@ export default function EpisodeResultPage() {
                 </Card>
               );
             })}
+            <div className="border-t pt-6">
+              <RoadmapSection episodeId={id} />
+            </div>
           </>
         )}
       </main>
